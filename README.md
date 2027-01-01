@@ -1,6 +1,6 @@
 # Roa's Patches
 
-Parches de **Morphe** para mejorar **GitHub Mobile (`com.github.android`)** con estética **Catppuccin Mocha / `system24`** (acento Mauve `#cba6f7`, bordes rectos `0px`, tipografía monoespaciada), feed diario de repositorios en tendencia, puente a funciones exclusivas de navegador y un menú de ajustes modular.
+Parches de **Morphe** para mejorar **GitHub Mobile (`com.github.android`)** con estética **Catppuccin Mocha / `system24`** (acento Mauve `#cba6f7`, bordes rectos `0px`, tipografía monoespaciada), feed diario de repositorios en tendencia, puente a funciones exclusivas de navegador y un menú de ajustes modular, además de compatibilidad con **Android 11–13 (API 30–33)** para **Google Antigravity (`com.google.android.apps.antigravity`)**.
 
 ### Añadir a Morphe Manager
 
@@ -16,10 +16,19 @@ Pulsa para añadir esta fuente: https://morphe.software/add-source?github=Roaham
 | 1 | [**GitHub**](PATCHES.md#github-comgithubandroid) | 6 | `1.289.1` | [`com.github.android`](https://play.google.com/store/apps/details?id=com.github.android) |
 <!-- PATCHES_END -->
 
+### Google Antigravity (`com.google.android.apps.antigravity`)
+
+| Parche | Por defecto | Qué hace |
+| --- | --- | --- |
+| **Android 11 compatibility** | Sí | Baja `minSdkVersion` de `34` a `30` (Android 11) y sustituye llamadas a métodos y campos de API 31–34 (`SplashScreen`, `Gainmap`, `AccessibilityAction`, `Build.SOC_*`, `Configuration.fontWeightAdjustment`, `BroadcastOptions`, `PackageInfoFlags`, `getParcelableExtra` de 2 argumentos, etc.) por shims seguros en `ApiCompat`. |
+
 ## Compatibilidad verificada
 
 - **GitHub Mobile (`com.github.android`)**: `v1.289.1` (versionCode `961`, `minSdk 32`, XAPK) + soporte experimental para futuras versiones.
-- Certificado original SHA-256: `df08c9f2d809189d9d506497c15745a7395a41536efb433e3aee1aedbe11b261`.
+  - Certificado original SHA-256: `df08c9f2d809189d9d506497c15745a7395a41536efb433e3aee1aedbe11b261`.
+- **Google Antigravity (`com.google.android.apps.antigravity`)**: `v2026.12.18.1048586977` (versionCode `1000000144`, `minSdk 34 → 30`, APKM) + soporte experimental para futuras versiones.
+  - Certificado original SHA-256: `618fbe3ba053b7bc58d8b0e9899af7074af6f8a4005b4980d91d8ea842813215`.
+  - Nota: al refirmarse el APK con la clave de Morphe, Google Play Services puede bloquear la carga de cuentas de Google (login OAuth) en dispositivos sin bypass de firma / microG.
 
 ## Menú de ajustes modular
 
