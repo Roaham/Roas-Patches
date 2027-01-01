@@ -1,3 +1,9 @@
+## [1.4.0](https://github.com/Roaham/Roas-Patches/compare/v1.3.0...v1.4.0) (2027-01-01)
+
+### ✨ New Features
+
+* integrate GitHub patches natively into Settings, Repo/File menus, and Explore ([5aaecad](https://github.com/Roaham/Roas-Patches/commit/5aaecad3abb76da5a01f88a3329076d575932670))
+
 ## [1.3.0](https://github.com/Roaham/Roas-Patches/compare/v1.2.0...v1.3.0) (2027-01-01)
 
 ### ✨ New Features

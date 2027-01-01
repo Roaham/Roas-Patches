@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.3.0** (`main`) · **8 patches** across **2 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.4.0** (`main`) · **8 patches** across **2 apps** · back to [README](README.md)
 
 ---
 
@@ -10,12 +10,12 @@
 
 | Patch | Details |
 |---|---|
-| **Browser Features Bridge** | Enhances GitHub's built-in WebView with a system24 action bar, optional Catppuccin Mocha CSS, desktop UA toggle, external downloads, and shortcuts to web-only tools (github.dev, Code Search, Settings, Insights, DeepWiki, Star History). |
+| **Browser Features Bridge** | Integrates web-only tools (github.dev, Actions/CI, Insights, Network, Repo Settings, DeepWiki, Star History, Blame, clone, ZIP, raw URL) natively into Repository and File overflow menus, and enhances GitHub's built-in WebView with Catppuccin Mocha / system24 CSS and desktop UA toggle. |
 | **Catppuccin Mocha Theme** | Applies the Catppuccin Mocha color palette to GitHub Mobile's dark theme XML resources with configurable accent color.<br><sub>Options: Accent color, AMOLED pure black background, system24 sharp corners (0dp)</sub> |
-| **Remove tracking permissions** | Removes advertising ID, AdServices attribution, and Play install referrer permissions from AndroidManifest.xml. |
-| **TUI Quick Dock** | Adds a collapsible Catppuccin Mocha system24 floating dock ([gh+]) to quickly open Trending, Web Hub, and Roa's Patches settings. |
-| **Trending &amp; Discovery Feed** | Adds a daily/weekly/monthly trending repositories feed (GitHub Trending, OSS Insight, GitHub Search, Hacker News) with Catppuccin Mocha UI. |
-| **Unlock developer settings shortcut** | Adds shortcuts inside Roa's Patches settings to launch GitHub's hidden DeveloperSettingsActivity and TestingSettingsActivity. |
+| **Remove tracking permissions** | Removes advertising ID, AdServices attribution, and Play install referrer permissions from AndroidManifest.xml and lets you disable GitHub's internal analytics and crash reporting from Settings -&gt; Roa's Patches. |
+| **TUI Quick Dock** | Optional floating [gh+] quick dock overlay (disabled by default; all features are natively integrated into GitHub's Explore, Repository/File menus, and Settings). |
+| **Trending &amp; Discovery Feed** | Integrates a daily/weekly/monthly multi-source trending feed (GitHub Trending, OSS Insight, GitHub Search, Hacker News) with live filtering directly inside GitHub's Explore -&gt; Trending screen (trending+ \| native \| web hub). |
+| **Unlock developer settings shortcut** | Adds shortcuts inside Settings -&gt; Roa's Patches to launch GitHub's hidden DeveloperSettingsActivity, TestingSettingsActivity, Copilot overrides, and Mocked API responses. |
 
 ---
 

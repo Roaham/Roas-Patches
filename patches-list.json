@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "patches": [
     {
       "name": "Android 11 compatibility",
@@ -40,7 +40,7 @@
     },
     {
       "name": "Browser Features Bridge",
-      "description": "Enhances GitHub's built-in WebView with a system24 action bar, optional Catppuccin Mocha CSS, desktop UA toggle, external downloads, and shortcuts to web-only tools (github.dev, Code Search, Settings, Insights, DeepWiki, Star History).",
+      "description": "Integrates web-only tools (github.dev, Actions/CI, Insights, Network, Repo Settings, DeepWiki, Star History, Blame, clone, ZIP, raw URL) natively into Repository and File overflow menus, and enhances GitHub's built-in WebView with Catppuccin Mocha / system24 CSS and desktop UA toggle.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -204,7 +204,7 @@
     },
     {
       "name": "Remove tracking permissions",
-      "description": "Removes advertising ID, AdServices attribution, and Play install referrer permissions from AndroidManifest.xml.",
+      "description": "Removes advertising ID, AdServices attribution, and Play install referrer permissions from AndroidManifest.xml and lets you disable GitHub's internal analytics and crash reporting from Settings -> Roa's Patches.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -240,8 +240,8 @@
     },
     {
       "name": "TUI Quick Dock",
-      "description": "Adds a collapsible Catppuccin Mocha system24 floating dock ([gh+]) to quickly open Trending, Web Hub, and Roa's Patches settings.",
-      "default": true,
+      "description": "Optional floating [gh+] quick dock overlay (disabled by default; all features are natively integrated into GitHub's Explore, Repository/File menus, and Settings).",
+      "default": false,
       "category": null,
       "compatiblePackages": [
         {
@@ -276,7 +276,7 @@
     },
     {
       "name": "Trending & Discovery Feed",
-      "description": "Adds a daily/weekly/monthly trending repositories feed (GitHub Trending, OSS Insight, GitHub Search, Hacker News) with Catppuccin Mocha UI.",
+      "description": "Integrates a daily/weekly/monthly multi-source trending feed (GitHub Trending, OSS Insight, GitHub Search, Hacker News) with live filtering directly inside GitHub's Explore -> Trending screen (trending+ | native | web hub).",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -312,7 +312,7 @@
     },
     {
       "name": "Unlock developer settings shortcut",
-      "description": "Adds shortcuts inside Roa's Patches settings to launch GitHub's hidden DeveloperSettingsActivity and TestingSettingsActivity.",
+      "description": "Adds shortcuts inside Settings -> Roa's Patches to launch GitHub's hidden DeveloperSettingsActivity, TestingSettingsActivity, Copilot overrides, and Mocked API responses.",
       "default": false,
       "category": null,
       "compatiblePackages": [
