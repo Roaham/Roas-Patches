@@ -1,6 +1,8 @@
 package dev.roa.extension.github;
 
 import android.app.Activity;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -18,13 +20,16 @@ import app.morphe.extension.shared.ResourceUtils;
 public final class RoaEntryPoints {
     private static final String DOCK_TAG = "roa_tui_dock";
     private static final String SETTINGS_BAR_TAG = "roa_settings_bar";
+    private static final Handler MAIN_HANDLER = new Handler(Looper.getMainLooper());
+    private static final int MAX_RETRIES = 6;
+    private static final long RETRY_DELAY_MS = 150L;
 
     private static boolean dockExpanded = false;
 
     public static void onMainActivityReady(Activity activity) {
         try {
-            View decor = activity.getWindow().getDecorView();
-            decor.post(() -> attachOrRefreshDock(activity));
+            if (activity == null) return;
+            MAIN_HANDLER.post(() -> attachOrRefreshDockWithRetry(activity, 0));
         } catch (Exception ex) {
             Logger.printException(() -> "onMainActivityReady failure", ex);
         }
@@ -32,10 +37,61 @@ public final class RoaEntryPoints {
 
     public static void onSettingsActivityCreated(Activity activity) {
         try {
-            View decor = activity.getWindow().getDecorView();
-            decor.post(() -> attachSettingsBar(activity));
+            if (activity == null) return;
+            MAIN_HANDLER.post(() -> attachSettingsBarWithRetry(activity, 0));
         } catch (Exception ex) {
             Logger.printException(() -> "onSettingsActivityCreated failure", ex);
+        }
+    }
+
+    private static void attachOrRefreshDockWithRetry(Activity activity, int attempt) {
+        try {
+            if (activity.isFinishing() || activity.isDestroyed()) return;
+            if (activity.getWindow() == null) {
+                if (attempt < MAX_RETRIES) {
+                    MAIN_HANDLER.postDelayed(() -> attachOrRefreshDockWithRetry(activity, attempt + 1), RETRY_DELAY_MS);
+                }
+                return;
+            }
+            View root = activity.findViewById(android.R.id.content);
+            if (!(root instanceof FrameLayout)) {
+                if (attempt < MAX_RETRIES) {
+                    MAIN_HANDLER.postDelayed(() -> attachOrRefreshDockWithRetry(activity, attempt + 1), RETRY_DELAY_MS);
+                }
+                return;
+            }
+            attachOrRefreshDock(activity);
+        } catch (Exception ex) {
+            Logger.printException(() -> "attachOrRefreshDockWithRetry failure", ex);
+        }
+    }
+
+    private static void attachSettingsBarWithRetry(Activity activity, int attempt) {
+        try {
+            if (activity.isFinishing() || activity.isDestroyed()) return;
+            if (activity.getWindow() == null) {
+                if (attempt < MAX_RETRIES) {
+                    MAIN_HANDLER.postDelayed(() -> attachSettingsBarWithRetry(activity, attempt + 1), RETRY_DELAY_MS);
+                }
+                return;
+            }
+            View root = activity.findViewById(android.R.id.content);
+            if (!(root instanceof FrameLayout)) {
+                if (attempt < MAX_RETRIES) {
+                    MAIN_HANDLER.postDelayed(() -> attachSettingsBarWithRetry(activity, attempt + 1), RETRY_DELAY_MS);
+                }
+                return;
+            }
+            FrameLayout content = (FrameLayout) root;
+            int settingsId = ResourceUtils.getIdIdentifier("settings_container");
+            View settingsContainer = settingsId != 0 ? activity.findViewById(settingsId) : null;
+            if (settingsContainer == null && content.getChildCount() == 0 && attempt < MAX_RETRIES) {
+                MAIN_HANDLER.postDelayed(() -> attachSettingsBarWithRetry(activity, attempt + 1), RETRY_DELAY_MS);
+                return;
+            }
+            attachSettingsBar(activity);
+        } catch (Exception ex) {
+            Logger.printException(() -> "attachSettingsBarWithRetry failure", ex);
         }
     }
 

@@ -1,10 +1,10 @@
 package dev.roa.patches.github.webbridge
 
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.patch
 import dev.roa.patches.github.misc.extension.sharedExtensionPatch
 import dev.roa.patches.github.misc.settings.addSetting
-import dev.roa.patches.github.misc.settings.injectBeforeLastReturnVoid
 import dev.roa.patches.github.misc.settings.settingsPatch
 import dev.roa.patches.shared.Constants.COMPATIBILITY_GITHUB
 
@@ -30,8 +30,9 @@ val webBridgePatch = patch(
     execute {
         addSetting("roa_web_bridge_enabled")
 
-        WebViewActivityOnCreateFingerprint.method.injectBeforeLastReturnVoid(
-            "invoke-static { p0 }, $EXTENSION_CLASS->enhanceWebViewActivity(Landroid/app/Activity;)V"
+        WebViewActivityOnCreateFingerprint.method.addInstructions(
+            0,
+            "invoke-static { p0 }, $EXTENSION_CLASS->enhanceWebViewActivity(Landroid/app/Activity;)V",
         )
     }
 }

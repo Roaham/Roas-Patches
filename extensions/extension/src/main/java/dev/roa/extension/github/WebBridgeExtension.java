@@ -3,6 +3,8 @@ package dev.roa.extension.github;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.graphics.Color;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -23,6 +25,9 @@ import app.morphe.extension.shared.ResourceUtils;
 @SuppressWarnings("unused")
 public final class WebBridgeExtension {
     private static final String BAR_TAG = "roa_web_bridge_bar";
+    private static final Handler MAIN_HANDLER = new Handler(Looper.getMainLooper());
+    private static final int MAX_RETRIES = 8;
+    private static final long RETRY_DELAY_MS = 120L;
     private static final String DESKTOP_UA =
             "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 
@@ -38,18 +43,46 @@ public final class WebBridgeExtension {
             "document.head&&document.head.appendChild(s);" +
             "}catch(e){}})();";
 
-    @SuppressLint("SetJavaScriptEnabled")
     public static void enhanceWebViewActivity(Activity activity) {
         try {
+            if (activity == null) return;
+            MAIN_HANDLER.post(() -> enhanceWithRetry(activity, 0));
+        } catch (Exception ex) {
+            Logger.printException(() -> "enhanceWebViewActivity failure", ex);
+        }
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    private static void enhanceWithRetry(Activity activity, int attempt) {
+        try {
+            if (activity.isFinishing() || activity.isDestroyed()) return;
             if (!RoaSettings.isFeaturePatched(RoaSettings.FEATURE_WEB_BRIDGE)
                     || !RoaSettings.WEB_BRIDGE_ENABLED.get()) {
+                return;
+            }
+            if (activity.getWindow() == null) {
+                if (attempt < MAX_RETRIES) {
+                    MAIN_HANDLER.postDelayed(() -> enhanceWithRetry(activity, attempt + 1), RETRY_DELAY_MS);
+                }
                 return;
             }
 
             int webViewId = ResourceUtils.getIdIdentifier("web_view");
             int rootId = ResourceUtils.getIdIdentifier("root_view");
-            WebView webView = activity.findViewById(webViewId);
+            WebView webView = webViewId != 0 ? activity.findViewById(webViewId) : null;
             if (webView == null) {
+                if (attempt < MAX_RETRIES) {
+                    MAIN_HANDLER.postDelayed(() -> enhanceWithRetry(activity, attempt + 1), RETRY_DELAY_MS);
+                }
+                return;
+            }
+
+            View rootView = rootId != 0 ? activity.findViewById(rootId) : null;
+            if (!(rootView instanceof LinearLayout)) {
+                return;
+            }
+            LinearLayout root = (LinearLayout) rootView;
+            if (root.findViewWithTag(BAR_TAG) != null) {
                 return;
             }
 
@@ -74,10 +107,32 @@ public final class WebBridgeExtension {
             webView.setDownloadListener((url, ua, cd, mime, len) ->
                     GitHubNavigator.openInExternalBrowser(activity, url));
 
+            WebViewClient existingClient = webView.getWebViewClient();
             webView.setWebViewClient(new WebViewClient() {
                 @Override
+                public boolean shouldOverrideUrlLoading(WebView view, android.webkit.WebResourceRequest request) {
+                    if (existingClient != null) {
+                        return existingClient.shouldOverrideUrlLoading(view, request);
+                    }
+                    return false;
+                }
+
+                @Override
+                public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
+                    if (existingClient != null) {
+                        existingClient.onPageStarted(view, url, favicon);
+                    } else {
+                        super.onPageStarted(view, url, favicon);
+                    }
+                }
+
+                @Override
                 public void onPageFinished(WebView view, String url) {
-                    super.onPageFinished(view, url);
+                    if (existingClient != null) {
+                        existingClient.onPageFinished(view, url);
+                    } else {
+                        super.onPageFinished(view, url);
+                    }
                     if (RoaSettings.WEB_MOCHA_CSS.get()
                             && url != null
                             && url.contains("github.com")) {
@@ -85,15 +140,6 @@ public final class WebBridgeExtension {
                     }
                 }
             });
-
-            View rootView = activity.findViewById(rootId);
-            if (!(rootView instanceof LinearLayout)) {
-                return;
-            }
-            LinearLayout root = (LinearLayout) rootView;
-            if (root.findViewWithTag(BAR_TAG) != null) {
-                return;
-            }
 
             // Hace que el WebView ocupe el espacio restante sobre la barra inferior TUI.
             ViewGroup.LayoutParams wlp = webView.getLayoutParams();
