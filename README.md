@@ -22,14 +22,15 @@ Pulsa para añadir esta fuente: https://morphe.software/add-source?github=Roaham
 | Parche | Por defecto | Qué hace |
 | --- | --- | --- |
 | **Android 11 compatibility** | Sí | Baja `minSdkVersion` de `34` a `30` (Android 11) y sustituye llamadas a métodos y campos de API 31–34 (`SplashScreen`, `Gainmap`, `AccessibilityAction`, `Build.SOC_*`, `Configuration.fontWeightAdjustment`, `BroadcastOptions`, `PackageInfoFlags`, `getParcelableExtra` de 2 argumentos, etc.) por shims seguros en `ApiCompat`. |
+| **MicroG support** | Sí | Redirige Google Play Services, Phenotype y el login de cuentas (`GoogleAuthAangService`, `AccountContentProvider`) a **Morphe MicroG 8.0.2+** (`app.morphe.android.gms`), añade `SPOOFED_PACKAGE_NAME` / `SPOOFED_PACKAGE_SIGNATURE` (SHA-1 `23508e20...`), añade `<queries>` y el permiso `GET_ACCOUNTS` (y lo solicita en tiempo de ejecución). |
 
 ## Compatibilidad verificada
 
 - **GitHub Mobile (`com.github.android`)**: `v1.289.1` (versionCode `961`, `minSdk 32`, XAPK) + soporte experimental para futuras versiones.
   - Certificado original SHA-256: `df08c9f2d809189d9d506497c15745a7395a41536efb433e3aee1aedbe11b261`.
 - **Google Antigravity (`com.google.android.apps.antigravity`)**: `v2026.12.18.1048586977` (versionCode `1000000144`, `minSdk 34 → 30`, APKM) + soporte experimental para futuras versiones.
-  - Certificado original SHA-256: `618fbe3ba053b7bc58d8b0e9899af7074af6f8a4005b4980d91d8ea842813215`.
-  - Nota: al refirmarse el APK con la clave de Morphe, Google Play Services puede bloquear la carga de cuentas de Google (login OAuth) en dispositivos sin bypass de firma / microG.
+  - Certificado original SHA-256: `618fbe3ba053b7bc58d8b0e9899af7074af6f8a4005b4980d91d8ea842813215` (SHA-1: `23508e20330e66922857b7be3ad8a227a147ff11`).
+  - Requiere **Morphe MicroG 8.0.2+** (`app.morphe.android.gms`) y aceptar el permiso `GET_ACCOUNTS` al abrir la app para cargar e iniciar sesión con cuentas de Google.
 
 ## Menú de ajustes modular
 
