@@ -61,7 +61,7 @@ public final class GitHubNavigator {
             activity.startActivity(intent);
         } catch (Exception ex) {
             Logger.printException(() -> "DeepLinkActivity fallback for " + clean, ex);
-            openInExternalBrowser(activity, uri.toString());
+            openInEnhancedWebView(activity, uri.toString(), clean);
         }
     }
 

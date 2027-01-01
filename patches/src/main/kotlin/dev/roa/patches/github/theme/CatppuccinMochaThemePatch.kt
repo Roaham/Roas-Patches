@@ -37,6 +37,14 @@ val catppuccinMochaThemePatch = patch(
         required = true,
     )
 
+    val system24SharpCorners by booleanOption(
+        key = "system24SharpCorners",
+        default = true,
+        title = "system24 sharp corners (0dp)",
+        description = "Flattens card, button, chip, and dialog corner radii to 0dp for the system24 aesthetic.",
+        required = true,
+    )
+
     execute {
         val accent = accentColor!!.let { if (it.startsWith("#")) it else "#$it" }
         val primaryBg = if (amoledCrust == true) "#ff000000" else "#ff11111b"
@@ -49,7 +57,12 @@ val catppuccinMochaThemePatch = patch(
             "backgroundElevatedPrimary" to "#ff1e1e2e",
             "backgroundElevatedSecondary" to "#ff313244",
             "backgroundElevatedTertiary" to "#ff45475a",
+            "border" to "#ff313244",
+            "borderPrimary" to "#ff313244",
             "borderOpaque" to "#ff313244",
+            "badge_purple_background" to "#26cba6f7",
+            "badge_purple_label" to "#ffcba6f7",
+            "badge_purple_stroke" to "#80cba6f7",
             "textPrimary" to "#ffcdd6f4",
             "textSecondary" to "#ffbac2de",
             "textTertiary" to "#ffa6adc8",
@@ -60,6 +73,9 @@ val catppuccinMochaThemePatch = patch(
             "purple_300" to accent,
             "purple_400" to accent,
             "purple_500" to "#ffb4befe",
+            "diffLineAdditionBackground" to "#ff162a20",
+            "diffLineDeletionBackground" to "#ff2e1824",
+            "diffLineHunkBackground" to "#ff1e2038",
             "diffLineNeutralBackground" to "#ff181825",
             "diffLineNumberNeutralBackground" to "#ff1e1e2e",
         )
@@ -69,6 +85,34 @@ val catppuccinMochaThemePatch = patch(
                 val node = colors.root.elements("color").firstOrNull { it.attribute("name") == name }
                 if (node != null) {
                     node.text = value
+                }
+            }
+        }
+
+        if (system24SharpCorners == true) {
+            val sharpDimens = setOf(
+                "corner_radius_small",
+                "corner_radius_medium",
+                "corner_radius_large",
+                "corner_radius_extra_large",
+                "corner_radius_chip",
+                "corner_radius_reaction",
+                "cardview_default_radius",
+                "mtrl_card_corner_radius",
+                "mtrl_btn_corner_radius",
+                "m3_chip_corner_size",
+                "m3_alert_dialog_corner_size",
+                "m3_sys_shape_corner_value_extra_small",
+                "m3_sys_shape_corner_value_small",
+                "m3_sys_shape_corner_value_medium",
+                "m3_sys_shape_corner_value_large",
+            )
+            resourceXml("res/values/dimens.xml").use { dimens ->
+                sharpDimens.forEach { name ->
+                    val node = dimens.root.elements("dimen").firstOrNull { it.attribute("name") == name }
+                    if (node != null) {
+                        node.text = "0dp"
+                    }
                 }
             }
         }

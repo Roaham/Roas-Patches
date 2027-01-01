@@ -20,6 +20,7 @@ internal val settingsPatch = patch {
         val mainCall = "invoke-static { p0 }, $ENTRY_POINTS_CLASS->onMainActivityReady(Landroid/app/Activity;)V"
         MainActivityOnCreateFingerprint.method.addInstructions(0, mainCall)
         MainActivityOnResumeFingerprint.method.addInstructions(0, mainCall)
+        SimplifiedLoginActivityOnCreateFingerprint.matchOrNull()?.method?.addInstructions(0, mainCall)
 
         SettingsActivityOnCreateFingerprint.method.addInstructions(
             0,

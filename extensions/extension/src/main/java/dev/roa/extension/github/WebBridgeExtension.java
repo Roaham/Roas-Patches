@@ -35,11 +35,15 @@ public final class WebBridgeExtension {
             "(function(){try{" +
             "if(document.getElementById('roa-mocha-css'))return;" +
             "var s=document.createElement('style');s.id='roa-mocha-css';" +
-            "s.textContent='html,body,.application-main,.Header,header,footer{background:#11111b!important;color:#cdd6f4!important;}" +
-            ".Box,.Box-header,.Box-row,.border,.card,.color-bg-default,.color-bg-subtle,.subnav-item,input,textarea,select{" +
+            "s.textContent='html,body,.application-main,.Header,header,footer,.AppHeader,.GlobalNav{background:#11111b!important;color:#cdd6f4!important;}" +
+            ".Box,.Box-header,.Box-row,.border,.card,.color-bg-default,.color-bg-subtle,.subnav-item,input,textarea,select,pre,code,.markdown-body,.Overlay,.ActionListWrap{" +
             "background:#181825!important;border-color:#313244!important;border-radius:0px!important;color:#cdd6f4!important;}" +
-            "a,.Link--primary{color:#cba6f7!important;}.color-fg-muted{color:#a6adc8!important;}" +
-            ".btn,.Button,.Label,.topic-tag{border-radius:0px!important;border-color:#313244!important;}';" +
+            ".Box-header,.subnav-item.selected,input:focus,textarea:focus{border-color:#cba6f7!important;}" +
+            "a,.Link--primary,.prc-Link-Link-85e08{color:#cba6f7!important;}.color-fg-muted{color:#a6adc8!important;}" +
+            "h1,h2,h3,.AppHeader,.subnav,.UnderlineNav{font-family:ui-monospace,SFMono-Regular,Menlo,monospace!important;}" +
+            ".btn,.Button,.Label,.topic-tag,.Counter,.State,[class*=\"Button\"]{border-radius:0px!important;border-color:#313244!important;}" +
+            ".btn-primary,.Button--primary{background:#1e1e2e!important;border-color:#cba6f7!important;color:#cba6f7!important;}" +
+            "*{border-radius:0px!important;}';" +
             "document.head&&document.head.appendChild(s);" +
             "}catch(e){}})();";
 
@@ -115,11 +119,14 @@ public final class WebBridgeExtension {
             webView.setWebViewClient(new WebViewClient() {
                 @Override
                 public boolean shouldOverrideUrlLoading(WebView view, android.webkit.WebResourceRequest request) {
-                    if (existingClient != null) {
-                        try {
-                            return existingClient.shouldOverrideUrlLoading(view, request);
-                        } catch (Throwable ignored) {
+                    if (request != null && request.getUrl() != null) {
+                        String scheme = request.getUrl().getScheme();
+                        if ("http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme)) {
+                            // Mantiene github.dev, deepwiki.com, star-history.com, etc. dentro del WebView mejorado.
+                            return false;
                         }
+                        GitHubNavigator.openInExternalBrowser(activity, request.getUrl().toString());
+                        return true;
                     }
                     return false;
                 }
@@ -148,7 +155,7 @@ public final class WebBridgeExtension {
                     }
                     if (RoaSettings.WEB_MOCHA_CSS.get()
                             && url != null
-                            && url.contains("github.com")) {
+                            && (url.contains("github.com") || url.contains("gist.github.com"))) {
                         try {
                             view.evaluateJavascript(MOCHA_CSS_JS, null);
                         } catch (Throwable ignored) {
@@ -166,12 +173,18 @@ public final class WebBridgeExtension {
                 webView.setLayoutParams(lp);
             }
 
+            LinearLayout barWrapper = new LinearLayout(activity);
+            barWrapper.setTag(BAR_TAG);
+            barWrapper.setOrientation(LinearLayout.VERTICAL);
+            barWrapper.setBackgroundColor(MochaUi.CRUST);
+            // Línea superior estilo "player" de system24
+            barWrapper.addView(MochaUi.accentHairline(activity, 0.72f));
+
             LinearLayout bar = new LinearLayout(activity);
-            bar.setTag(BAR_TAG);
             bar.setOrientation(LinearLayout.HORIZONTAL);
             bar.setGravity(Gravity.CENTER_VERTICAL);
-            bar.setBackground(MochaUi.box(MochaUi.MANTLE, MochaUi.SURFACE0, 1f, activity));
-            int pad = MochaUi.dp(activity, 4);
+            bar.setBackground(MochaUi.box(MochaUi.MANTLE, MochaUi.SURFACE0, 0f, activity));
+            int pad = MochaUi.dp(activity, 5);
             bar.setPadding(pad, pad, pad, pad);
 
             TextView backBtn = navBtn(activity, "←", MochaUi.TEXT, v -> {
@@ -211,7 +224,12 @@ public final class WebBridgeExtension {
                 bar.addView(btn);
             }
 
-            root.addView(bar, new LinearLayout.LayoutParams(
+            barWrapper.addView(bar, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+            ));
+
+            root.addView(barWrapper, new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT
             ));

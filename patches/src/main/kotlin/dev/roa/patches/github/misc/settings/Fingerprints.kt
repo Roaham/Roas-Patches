@@ -23,6 +23,13 @@ internal object SettingsActivityOnCreateFingerprint : Fingerprint(
     parameters = listOf("Landroid/os/Bundle;"),
 )
 
+internal object SimplifiedLoginActivityOnCreateFingerprint : Fingerprint(
+    definingClass = "Lcom/github/android/auth/SimplifiedLoginActivity;",
+    name = "onCreate",
+    returnType = "V",
+    parameters = listOf("Landroid/os/Bundle;"),
+)
+
 internal object GetIncludedSettingsExtensionFingerprint : Fingerprint(
     definingClass = "Ldev/roa/extension/github/RoaSettings;",
     name = "getIncludedSettings",

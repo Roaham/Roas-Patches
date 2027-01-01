@@ -120,11 +120,12 @@ public final class RoaEntryPoints {
             dock.setTag(DOCK_TAG);
             dock.setOrientation(LinearLayout.HORIZONTAL);
             dock.setGravity(Gravity.CENTER_VERTICAL);
-            dock.setBackground(MochaUi.box(MochaUi.MANTLE, MochaUi.MAUVE, 1.25f, activity));
-            dock.setElevation(MochaUi.dp(activity, 8));
+            dock.setBackground(MochaUi.leftAccentBox(activity, MochaUi.CRUST, MochaUi.MAUVE, MochaUi.MAUVE));
+            dock.setElevation(MochaUi.dp(activity, 10));
 
-            int bp = MochaUi.dp(activity, 8);
+            int bp = MochaUi.dp(activity, 9);
             int by = MochaUi.dp(activity, 6);
+            dock.setPadding(MochaUi.dp(activity, 3), 0, 0, 0);
 
             if (expanded) {
                 if (RoaSettings.isFeaturePatched(RoaSettings.FEATURE_TRENDING) && RoaSettings.TRENDING_ENABLED.get()) {
@@ -164,11 +165,16 @@ public final class RoaEntryPoints {
             }
 
             String pos = RoaSettings.DOCK_POSITION.get();
+            boolean isLoginScreen = activity.getClass().getSimpleName().contains("Login");
             FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT
             );
-            if ("top_right".equals(pos)) {
+            if (isLoginScreen) {
+                lp.gravity = Gravity.TOP | Gravity.END;
+                lp.topMargin = MochaUi.dp(activity, 56);
+                lp.rightMargin = MochaUi.dp(activity, 12);
+            } else if ("top_right".equals(pos)) {
                 lp.gravity = Gravity.TOP | Gravity.END;
                 lp.topMargin = MochaUi.dp(activity, 92);
                 lp.rightMargin = MochaUi.dp(activity, 10);
@@ -201,23 +207,23 @@ public final class RoaEntryPoints {
             }
 
             LinearLayout bar = new LinearLayout(activity);
-            bar.setTag(SETTINGS_BAR_TAG);
             bar.setOrientation(LinearLayout.HORIZONTAL);
             bar.setGravity(Gravity.CENTER_VERTICAL);
-            bar.setBackground(MochaUi.box(MochaUi.MANTLE, MochaUi.MAUVE, 1.25f, activity));
-            bar.setElevation(MochaUi.dp(activity, 10));
-            int px = MochaUi.dp(activity, 12);
-            int py = MochaUi.dp(activity, 10);
+            int px = MochaUi.dp(activity, 4);
+            int py = MochaUi.dp(activity, 2);
             bar.setPadding(px, py, px, py);
 
-            TextView label = MochaUi.monoText(activity, "roa's patches :: ajustes", 12f, MochaUi.MAUVE, true);
+            TextView label = MochaUi.monoText(activity, "catppuccin mocha · system24", 11.5f, MochaUi.TEXT, true);
             label.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
             bar.addView(label);
 
-            TextView openBtn = MochaUi.monoText(activity, "[ abrir ]", 11.5f, MochaUi.TEXT, true);
+            TextView openBtn = MochaUi.monoText(activity, "[ abrir ]", 11f, MochaUi.MAUVE, true);
             bar.addView(openBtn);
 
-            bar.setOnClickListener(v -> RoaSettingsDialog.show(activity, null));
+            FrameLayout framed = MochaUi.framedPanel(activity, "roa's patches", bar, true, MochaUi.CRUST, MochaUi.MANTLE);
+            framed.setTag(SETTINGS_BAR_TAG);
+            framed.setElevation(MochaUi.dp(activity, 10));
+            framed.setOnClickListener(v -> RoaSettingsDialog.show(activity, null));
 
             FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
@@ -227,7 +233,7 @@ public final class RoaEntryPoints {
             int margin = MochaUi.dp(activity, 12);
             lp.leftMargin = margin;
             lp.rightMargin = margin;
-            lp.bottomMargin = MochaUi.dp(activity, 28);
+            lp.bottomMargin = MochaUi.dp(activity, 24);
 
             // Da margen inferior al contenedor de ajustes para no tapar la última fila.
             int settingsId = activity.getResources().getIdentifier("settings_container", "id", activity.getPackageName());
@@ -237,14 +243,14 @@ public final class RoaEntryPoints {
                         settingsContainer.getPaddingLeft(),
                         settingsContainer.getPaddingTop(),
                         settingsContainer.getPaddingRight(),
-                        MochaUi.dp(activity, 88)
+                        MochaUi.dp(activity, 94)
                 );
                 if (settingsContainer instanceof ViewGroup) {
                     ((ViewGroup) settingsContainer).setClipToPadding(false);
                 }
             }
 
-            content.addView(bar, lp);
+            content.addView(framed, lp);
         } catch (Throwable ex) {
             Logger.printException(() -> "attachSettingsBar failure", ex);
         }

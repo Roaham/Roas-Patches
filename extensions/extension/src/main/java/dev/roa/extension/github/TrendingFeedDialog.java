@@ -7,6 +7,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -18,8 +19,7 @@ import java.util.concurrent.Executors;
 import app.morphe.extension.shared.Logger;
 
 /**
- * Feed diario de repositorios en tendencia con filtros de fuente/periodo/lenguaje
- * y estética Catppuccin Mocha / system24.
+ * Feed diario de repositorios en tendencia con paneles system24 y estética Catppuccin Mocha.
  */
 public final class TrendingFeedDialog {
     private static final ExecutorService EXECUTOR = Executors.newSingleThreadExecutor();
@@ -29,134 +29,148 @@ public final class TrendingFeedDialog {
             if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
             RoaSettings.init(activity);
             LinearLayout body = new LinearLayout(activity);
-        body.setOrientation(LinearLayout.VERTICAL);
-        int pad = MochaUi.dp(activity, 10);
-        body.setPadding(pad, pad, pad, pad);
+            body.setOrientation(LinearLayout.VERTICAL);
+            body.setBackgroundColor(MochaUi.CRUST);
+            int pad = MochaUi.dp(activity, 10);
+            body.setPadding(pad, pad, pad, pad);
 
-        // Barra rápida para abrir cualquier repo owner/repo
-        LinearLayout jumpRow = new LinearLayout(activity);
-        jumpRow.setOrientation(LinearLayout.HORIZONTAL);
-        jumpRow.setGravity(Gravity.CENTER_VERTICAL);
-        EditText repoInput = MochaUi.input(activity, "owner/repo", RoaSettings.LAST_REPO.get());
-        repoInput.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        jumpRow.addView(repoInput);
-        MochaUi.addHorizontalGap(jumpRow, activity, 6);
-        jumpRow.addView(MochaUi.button(activity, "app", MochaUi.MAUVE, MochaUi.MAUVE, v -> {
-            GitHubNavigator.openRepoInApp(activity, repoInput.getText().toString());
-        }));
-        MochaUi.addHorizontalGap(jumpRow, activity, 4);
-        jumpRow.addView(MochaUi.button(activity, "web", MochaUi.BLUE, MochaUi.SURFACE0, v -> {
-            String clean = GitHubNavigator.normalizeOwnerRepo(repoInput.getText().toString());
-            if (clean.isEmpty()) {
-                GitHubNavigator.toast(activity, "[err] owner/repo");
-                return;
-            }
-            RoaSettings.LAST_REPO.save(clean);
-            GitHubNavigator.openInEnhancedWebView(activity, "https://github.com/" + clean, clean);
-        }));
-        body.addView(jumpRow);
+            // Panel: quick jump
+            LinearLayout jumpRow = new LinearLayout(activity);
+            jumpRow.setOrientation(LinearLayout.HORIZONTAL);
+            jumpRow.setGravity(Gravity.CENTER_VERTICAL);
+            EditText repoInput = MochaUi.input(activity, "owner/repo", RoaSettings.LAST_REPO.get());
+            repoInput.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            jumpRow.addView(repoInput);
+            MochaUi.addHorizontalGap(jumpRow, activity, 5);
+            jumpRow.addView(MochaUi.button(activity, "app", MochaUi.MAUVE_TINT, MochaUi.MAUVE, MochaUi.MAUVE, v ->
+                    GitHubNavigator.openRepoInApp(activity, repoInput.getText().toString())));
+            MochaUi.addHorizontalGap(jumpRow, activity, 4);
+            jumpRow.addView(MochaUi.button(activity, "web", MochaUi.BLUE_TINT, MochaUi.BLUE, MochaUi.BLUE, v -> {
+                String clean = GitHubNavigator.normalizeOwnerRepo(repoInput.getText().toString());
+                if (clean.isEmpty()) {
+                    GitHubNavigator.toast(activity, "[err] owner/repo");
+                    return;
+                }
+                RoaSettings.LAST_REPO.save(clean);
+                GitHubNavigator.openInEnhancedWebView(activity, "https://github.com/" + clean, clean);
+            }));
+            body.addView(MochaUi.framedPanel(activity, "quick jump", jumpRow, false));
 
-        // Filtros
-        LinearLayout filterRow = new LinearLayout(activity);
-        filterRow.setOrientation(LinearLayout.HORIZONTAL);
-        LinearLayout.LayoutParams filterLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-        );
-        filterLp.topMargin = MochaUi.dp(activity, 8);
-        filterRow.setLayoutParams(filterLp);
+            // Panel: filters
+            LinearLayout filterRow = new LinearLayout(activity);
+            filterRow.setOrientation(LinearLayout.HORIZONTAL);
+            LinearLayout listContainer = new LinearLayout(activity);
+            listContainer.setOrientation(LinearLayout.VERTICAL);
 
-        LinearLayout listContainer = new LinearLayout(activity);
-        listContainer.setOrientation(LinearLayout.VERTICAL);
+            TextView statusView = MochaUi.monoText(activity, "cargando...", 10.5f, MochaUi.SUBTEXT0, false);
+            LinearLayout.LayoutParams statusLp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+            );
+            statusLp.bottomMargin = MochaUi.dp(activity, 6);
+            statusView.setLayoutParams(statusLp);
 
-        TextView statusView = MochaUi.monoText(activity, "cargando...", 11f, MochaUi.SUBTEXT0, false);
-        LinearLayout.LayoutParams statusLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-        );
-        statusLp.topMargin = MochaUi.dp(activity, 8);
-        statusLp.bottomMargin = MochaUi.dp(activity, 6);
-        statusView.setLayoutParams(statusLp);
+            final TextView[] srcBtnHolder = new TextView[1];
+            final TextView[] periodBtnHolder = new TextView[1];
+            final TextView[] langBtnHolder = new TextView[1];
+            final Runnable[] reloadRef = new Runnable[1];
+            final boolean[] forceNext = {false};
+            final Dialog[] dialogHolder = new Dialog[1];
 
-        final TextView[] srcBtnHolder = new TextView[1];
-        final TextView[] periodBtnHolder = new TextView[1];
-        final TextView[] langBtnHolder = new TextView[1];
+            reloadRef[0] = () -> {
+                String source = RoaSettings.TRENDING_SOURCE.get();
+                String period = RoaSettings.TRENDING_PERIOD.get();
+                String lang = RoaSettings.TRENDING_LANGUAGE.get();
+                boolean force = forceNext[0];
+                forceNext[0] = false;
 
-        final Runnable[] reloadRef = new Runnable[1];
-        final boolean[] forceNext = {false};
-        final Dialog[] dialogHolder = new Dialog[1];
+                srcBtnHolder[0].setText(TrendingFetcher.sourceLabel(source));
+                periodBtnHolder[0].setText(period);
+                langBtnHolder[0].setText(lang);
 
-        reloadRef[0] = () -> {
-            String source = RoaSettings.TRENDING_SOURCE.get();
-            String period = RoaSettings.TRENDING_PERIOD.get();
-            String lang = RoaSettings.TRENDING_LANGUAGE.get();
-            boolean force = forceNext[0];
-            forceNext[0] = false;
+                statusView.setText("cargando " + TrendingFetcher.sourceLabel(source) + " · " + period + " · " + lang + " ...");
+                listContainer.removeAllViews();
 
-            srcBtnHolder[0].setText("src:" + TrendingFetcher.sourceLabel(source));
-            periodBtnHolder[0].setText(period);
-            langBtnHolder[0].setText(lang);
-
-            statusView.setText("cargando " + TrendingFetcher.sourceLabel(source) + " · " + period + " · " + lang + " ...");
-            listContainer.removeAllViews();
-
-            EXECUTOR.execute(() -> {
-                TrendingFetcher.FetchResult result = TrendingFetcher.fetch(source, period, lang, force);
-                activity.runOnUiThread(() -> {
-                    if (activity.isFinishing() || activity.isDestroyed()) return;
-                    Dialog d = dialogHolder[0];
-                    if (d != null && !d.isShowing()) return;
-                    try {
-                        renderResults(activity, listContainer, statusView, result, source);
-                    } catch (Throwable ex) {
-                        Logger.printException(() -> "TrendingFeedDialog renderResults failure", ex);
-                    }
+                EXECUTOR.execute(() -> {
+                    TrendingFetcher.FetchResult result = TrendingFetcher.fetch(source, period, lang, force);
+                    activity.runOnUiThread(() -> {
+                        if (activity.isFinishing() || activity.isDestroyed()) return;
+                        Dialog d = dialogHolder[0];
+                        if (d != null && !d.isShowing()) return;
+                        try {
+                            renderResults(activity, listContainer, statusView, result, source);
+                        } catch (Throwable ex) {
+                            Logger.printException(() -> "TrendingFeedDialog renderResults failure", ex);
+                        }
+                    });
                 });
+            };
+
+            srcBtnHolder[0] = MochaUi.button(activity, "trending", MochaUi.MAUVE_TINT, MochaUi.MAUVE, MochaUi.MAUVE, v -> {
+                RoaSettings.TRENDING_SOURCE.save(RoaSettings.nextValue(RoaSettings.TRENDING_SOURCE.get(), TrendingFetcher.SOURCES));
+                reloadRef[0].run();
             });
-        };
+            srcBtnHolder[0].setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.3f));
 
-        srcBtnHolder[0] = MochaUi.button(activity, "src:...", MochaUi.MAUVE, MochaUi.SURFACE0, v -> {
-            RoaSettings.TRENDING_SOURCE.save(RoaSettings.nextValue(RoaSettings.TRENDING_SOURCE.get(), TrendingFetcher.SOURCES));
-            reloadRef[0].run();
-        });
-        srcBtnHolder[0].setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.3f));
+            periodBtnHolder[0] = MochaUi.button(activity, "daily", MochaUi.CRUST, MochaUi.BLUE, MochaUi.SURFACE0, v -> {
+                RoaSettings.TRENDING_PERIOD.save(RoaSettings.nextValue(RoaSettings.TRENDING_PERIOD.get(), TrendingFetcher.PERIODS));
+                reloadRef[0].run();
+            });
+            periodBtnHolder[0].setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.9f));
 
-        periodBtnHolder[0] = MochaUi.button(activity, "daily", MochaUi.BLUE, MochaUi.SURFACE0, v -> {
-            RoaSettings.TRENDING_PERIOD.save(RoaSettings.nextValue(RoaSettings.TRENDING_PERIOD.get(), TrendingFetcher.PERIODS));
-            reloadRef[0].run();
-        });
-        periodBtnHolder[0].setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.9f));
+            langBtnHolder[0] = MochaUi.button(activity, "all", MochaUi.CRUST, MochaUi.GREEN, MochaUi.SURFACE0, v -> {
+                RoaSettings.TRENDING_LANGUAGE.save(RoaSettings.nextValue(RoaSettings.TRENDING_LANGUAGE.get(), TrendingFetcher.LANGUAGES));
+                reloadRef[0].run();
+            });
+            langBtnHolder[0].setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f));
 
-        langBtnHolder[0] = MochaUi.button(activity, "all", MochaUi.GREEN, MochaUi.SURFACE0, v -> {
-            RoaSettings.TRENDING_LANGUAGE.save(RoaSettings.nextValue(RoaSettings.TRENDING_LANGUAGE.get(), TrendingFetcher.LANGUAGES));
-            reloadRef[0].run();
-        });
-        langBtnHolder[0].setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f));
+            TextView refreshBtn = MochaUi.button(activity, "↻", MochaUi.CRUST, MochaUi.TEXT, MochaUi.SURFACE0, v -> {
+                forceNext[0] = true;
+                reloadRef[0].run();
+            });
 
-        TextView refreshBtn = MochaUi.button(activity, "↻", MochaUi.TEXT, MochaUi.SURFACE0, v -> {
-            forceNext[0] = true;
-            reloadRef[0].run();
-        });
+            filterRow.addView(srcBtnHolder[0]);
+            MochaUi.addHorizontalGap(filterRow, activity, 4);
+            filterRow.addView(periodBtnHolder[0]);
+            MochaUi.addHorizontalGap(filterRow, activity, 4);
+            filterRow.addView(langBtnHolder[0]);
+            MochaUi.addHorizontalGap(filterRow, activity, 4);
+            filterRow.addView(refreshBtn);
 
-        filterRow.addView(srcBtnHolder[0]);
-        MochaUi.addHorizontalGap(filterRow, activity, 4);
-        filterRow.addView(periodBtnHolder[0]);
-        MochaUi.addHorizontalGap(filterRow, activity, 4);
-        filterRow.addView(langBtnHolder[0]);
-        MochaUi.addHorizontalGap(filterRow, activity, 4);
-        filterRow.addView(refreshBtn);
+            body.addView(MochaUi.framedPanel(activity, "filters", filterRow, false));
 
-        body.addView(filterRow);
-        body.addView(statusView);
+            // Panel: browse (foco principal en Mauve, como en la captura de system24)
+            LinearLayout browseContent = new LinearLayout(activity);
+            browseContent.setOrientation(LinearLayout.VERTICAL);
+            browseContent.addView(statusView);
 
-        ScrollView scroll = new ScrollView(activity);
-        scroll.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                0,
-                1f
-        ));
-        scroll.addView(listContainer);
-        body.addView(scroll);
+            ScrollView scroll = new ScrollView(activity);
+            scroll.setLayoutParams(new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    0,
+                    1f
+            ));
+            scroll.addView(listContainer);
+            browseContent.addView(scroll);
+
+            FrameLayout browsePanel = MochaUi.framedPanel(activity, "browse", browseContent, true);
+            browsePanel.setLayoutParams(new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    0,
+                    1f
+            ));
+            // Asegura que el contenedor interno del panel también se estire verticalmente.
+            View inner = browsePanel.getChildAt(0);
+            if (inner instanceof FrameLayout) {
+                FrameLayout.LayoutParams innerLp = (FrameLayout.LayoutParams) inner.getLayoutParams();
+                innerLp.height = ViewGroup.LayoutParams.MATCH_PARENT;
+                inner.setLayoutParams(innerLp);
+                browseContent.setLayoutParams(new FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.MATCH_PARENT
+                ));
+            }
+            body.addView(browsePanel);
 
             Dialog dialog = MochaUi.createMochaDialog(activity, "roa :: trending feed", body, true);
             dialogHolder[0] = dialog;
@@ -193,27 +207,30 @@ public final class TrendingFeedDialog {
         }
         statusView.setText(meta);
 
-        for (TrendingFetcher.TrendingRepo repo : repos) {
+        for (int i = 0; i < repos.size(); i++) {
+            TrendingFetcher.TrendingRepo repo = repos.get(i);
             LinearLayout card = new LinearLayout(activity);
             card.setOrientation(LinearLayout.VERTICAL);
-            card.setBackground(MochaUi.box(MochaUi.MANTLE, MochaUi.SURFACE0, 1f, activity));
+            if (i == 0) {
+                card.setBackground(MochaUi.leftAccentBox(activity, MochaUi.CRUST, MochaUi.MAUVE, MochaUi.MAUVE));
+            } else {
+                card.setBackground(MochaUi.box(MochaUi.CRUST, MochaUi.SURFACE0, 1f, activity));
+            }
             int cp = MochaUi.dp(activity, 9);
-            card.setPadding(cp, cp, cp, cp);
+            card.setPadding(i == 0 ? MochaUi.dp(activity, 12) : cp, cp, cp, cp);
             LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT
             );
-            cardLp.bottomMargin = MochaUi.dp(activity, 7);
+            cardLp.bottomMargin = MochaUi.dp(activity, 6);
             card.setLayoutParams(cardLp);
 
-            // Título repo
-            TextView title = MochaUi.monoText(activity, repo.ownerRepo, 12.5f, MochaUi.MAUVE, true);
+            TextView title = MochaUi.monoText(activity, repo.ownerRepo, 12f, MochaUi.MAUVE, true);
             title.setOnClickListener(v -> GitHubNavigator.openRepoInApp(activity, repo.ownerRepo));
             card.addView(title);
 
-            // Descripción
             if (!repo.description.isEmpty()) {
-                TextView desc = MochaUi.monoText(activity, repo.description, 11f, MochaUi.SUBTEXT0, false);
+                TextView desc = MochaUi.monoText(activity, repo.description, 10.5f, MochaUi.SUBTEXT0, false);
                 desc.setMaxLines(3);
                 desc.setEllipsize(TextUtils.TruncateAt.END);
                 LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(
@@ -225,7 +242,6 @@ public final class TrendingFeedDialog {
                 card.addView(desc);
             }
 
-            // Metadatos
             StringBuilder stats = new StringBuilder();
             if (!repo.language.isEmpty()) stats.append(repo.language);
             if (!repo.starsTotal.isEmpty()) {
@@ -237,7 +253,7 @@ public final class TrendingFeedDialog {
                 stats.append(repo.starsPeriod);
             }
             if (stats.length() > 0) {
-                TextView statsView = MochaUi.monoText(activity, stats.toString(), 10.5f, MochaUi.GREEN, false);
+                TextView statsView = MochaUi.monoText(activity, stats.toString(), 10f, MochaUi.GREEN, false);
                 LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT,
                         ViewGroup.LayoutParams.WRAP_CONTENT
@@ -247,7 +263,6 @@ public final class TrendingFeedDialog {
                 card.addView(statsView);
             }
 
-            // Acciones compactas
             LinearLayout actions = new LinearLayout(activity);
             actions.setOrientation(LinearLayout.HORIZONTAL);
             LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(
@@ -257,16 +272,16 @@ public final class TrendingFeedDialog {
             alp.topMargin = MochaUi.dp(activity, 6);
             actions.setLayoutParams(alp);
 
-            TextView appBtn = MochaUi.button(activity, "app", MochaUi.BASE, MochaUi.TEXT, MochaUi.SURFACE0,
+            TextView appBtn = MochaUi.button(activity, "app", MochaUi.MANTLE, MochaUi.TEXT, MochaUi.SURFACE0,
                     v -> GitHubNavigator.openRepoInApp(activity, repo.ownerRepo));
-            TextView webBtn = MochaUi.button(activity, "web", MochaUi.BASE, MochaUi.BLUE, MochaUi.SURFACE0,
+            TextView webBtn = MochaUi.button(activity, "web", MochaUi.MANTLE, MochaUi.BLUE, MochaUi.SURFACE0,
                     v -> {
                         RoaSettings.LAST_REPO.save(repo.ownerRepo);
                         GitHubNavigator.openInEnhancedWebView(activity, repo.url, repo.ownerRepo);
                     });
-            TextView cloneBtn = MochaUi.button(activity, "clone", MochaUi.BASE, MochaUi.SUBTEXT0, MochaUi.SURFACE0,
+            TextView cloneBtn = MochaUi.button(activity, "clone", MochaUi.MANTLE, MochaUi.SUBTEXT0, MochaUi.SURFACE0,
                     v -> GitHubNavigator.copyToClipboard(activity, "git clone", "git clone " + repo.url + ".git"));
-            TextView zipBtn = MochaUi.button(activity, "zip", MochaUi.BASE, MochaUi.YELLOW, MochaUi.SURFACE0,
+            TextView zipBtn = MochaUi.button(activity, "zip", MochaUi.MANTLE, MochaUi.YELLOW, MochaUi.SURFACE0,
                     v -> GitHubNavigator.openInExternalBrowser(activity, repo.url + "/archive/HEAD.zip"));
 
             int bpx = MochaUi.dp(activity, 8);
