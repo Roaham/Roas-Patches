@@ -1,0 +1,143 @@
+package dev.roa.extension.github;
+
+import android.app.Activity;
+import android.app.Dialog;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+
+/**
+ * Hub de funciones exclusivas de navegador / herramientas de terceros para GitHub Mobile.
+ */
+public final class WebHubDialog {
+    public static void show(Activity activity) {
+        ScrollView scroll = new ScrollView(activity);
+        LinearLayout body = new LinearLayout(activity);
+        body.setOrientation(LinearLayout.VERTICAL);
+        int pad = MochaUi.dp(activity, 10);
+        body.setPadding(pad, pad, pad, pad);
+        scroll.addView(body);
+
+        body.addView(MochaUi.sectionHeader(activity, "repositorio actual"));
+        EditText repoInput = MochaUi.input(activity, "owner/repo", RoaSettings.LAST_REPO.get());
+        body.addView(repoInput);
+
+        final RunnableWithTarget openRepoUrl = (suffix, label, external) -> {
+            String clean = GitHubNavigator.normalizeOwnerRepo(repoInput.getText().toString());
+            if (clean.isEmpty()) {
+                GitHubNavigator.toast(activity, "[err] indica owner/repo");
+                return;
+            }
+            RoaSettings.LAST_REPO.save(clean);
+            String url = suffix.startsWith("http")
+                    ? suffix.replace("{repo}", clean)
+                    : "https://github.com/" + clean + suffix;
+            if (external) {
+                GitHubNavigator.openInExternalBrowser(activity, url);
+            } else {
+                GitHubNavigator.openInEnhancedWebView(activity, url, clean + " · " + label);
+            }
+        };
+
+        LinearLayout repoGrid = new LinearLayout(activity);
+        repoGrid.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams glp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+        );
+        glp.topMargin = MochaUi.dp(activity, 8);
+        repoGrid.setLayoutParams(glp);
+
+        addRow(activity, repoGrid,
+                MochaUi.button(activity, "github.dev", MochaUi.MAUVE, MochaUi.MAUVE,
+                        v -> openRepoUrl.run("https://github.dev/{repo}", "github.dev", false)),
+                MochaUi.button(activity, "settings", MochaUi.TEXT, MochaUi.SURFACE0,
+                        v -> openRepoUrl.run("/settings", "settings", false))
+        );
+        addRow(activity, repoGrid,
+                MochaUi.button(activity, "actions / ci", MochaUi.BLUE, MochaUi.SURFACE0,
+                        v -> openRepoUrl.run("/actions", "actions", false)),
+                MochaUi.button(activity, "pulse / insights", MochaUi.BLUE, MochaUi.SURFACE0,
+                        v -> openRepoUrl.run("/pulse", "insights", false))
+        );
+        addRow(activity, repoGrid,
+                MochaUi.button(activity, "network graph", MochaUi.GREEN, MochaUi.SURFACE0,
+                        v -> openRepoUrl.run("/network", "network", false)),
+                MochaUi.button(activity, "releases", MochaUi.GREEN, MochaUi.SURFACE0,
+                        v -> openRepoUrl.run("/releases", "releases", false))
+        );
+        addRow(activity, repoGrid,
+                MochaUi.button(activity, "deepwiki", MochaUi.YELLOW, MochaUi.SURFACE0,
+                        v -> openRepoUrl.run("https://deepwiki.com/{repo}", "deepwiki", false)),
+                MochaUi.button(activity, "star history", MochaUi.YELLOW, MochaUi.SURFACE0,
+                        v -> openRepoUrl.run("https://star-history.com/#{repo}&Date", "stars", false))
+        );
+        addRow(activity, repoGrid,
+                MochaUi.button(activity, "descargar zip", MochaUi.YELLOW, MochaUi.SURFACE0,
+                        v -> openRepoUrl.run("/archive/HEAD.zip", "zip", true)),
+                MochaUi.button(activity, "abrir en app", MochaUi.TEXT, MochaUi.SURFACE0,
+                        v -> GitHubNavigator.openRepoInApp(activity, repoInput.getText().toString()))
+        );
+        body.addView(repoGrid);
+
+        body.addView(MochaUi.sectionHeader(activity, "github web"));
+        LinearLayout webGrid = new LinearLayout(activity);
+        webGrid.setOrientation(LinearLayout.VERTICAL);
+        addRow(activity, webGrid,
+                MochaUi.button(activity, "code search", MochaUi.MAUVE, MochaUi.SURFACE0,
+                        v -> GitHubNavigator.openInEnhancedWebView(activity, "https://github.com/search?type=code", "Code Search")),
+                MochaUi.button(activity, "trending web", MochaUi.MAUVE, MochaUi.SURFACE0,
+                        v -> GitHubNavigator.openInEnhancedWebView(activity, "https://github.com/trending", "Trending"))
+        );
+        addRow(activity, webGrid,
+                MochaUi.button(activity, "explore", MochaUi.BLUE, MochaUi.SURFACE0,
+                        v -> GitHubNavigator.openInEnhancedWebView(activity, "https://github.com/explore", "Explore")),
+                MochaUi.button(activity, "topics", MochaUi.BLUE, MochaUi.SURFACE0,
+                        v -> GitHubNavigator.openInEnhancedWebView(activity, "https://github.com/topics", "Topics"))
+        );
+        addRow(activity, webGrid,
+                MochaUi.button(activity, "gists", MochaUi.GREEN, MochaUi.SURFACE0,
+                        v -> GitHubNavigator.openInEnhancedWebView(activity, "https://gist.github.com", "Gists")),
+                MochaUi.button(activity, "marketplace", MochaUi.GREEN, MochaUi.SURFACE0,
+                        v -> GitHubNavigator.openInEnhancedWebView(activity, "https://github.com/marketplace", "Marketplace"))
+        );
+        addRow(activity, webGrid,
+                MochaUi.button(activity, "home web", MochaUi.SUBTEXT0, MochaUi.SURFACE0,
+                        v -> GitHubNavigator.openInEnhancedWebView(activity, "https://github.com/", "GitHub Web")),
+                MochaUi.button(activity, "status", MochaUi.SUBTEXT0, MochaUi.SURFACE0,
+                        v -> GitHubNavigator.openInEnhancedWebView(activity, "https://www.githubstatus.com/", "Status"))
+        );
+        body.addView(webGrid);
+
+        Dialog dialog = MochaUi.createMochaDialog(activity, "roa :: web hub", scroll);
+        dialog.show();
+    }
+
+    private static void addRow(Activity activity, LinearLayout parent, View left, View right) {
+        LinearLayout row = new LinearLayout(activity);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+        );
+        rlp.bottomMargin = MochaUi.dp(activity, 5);
+        row.setLayoutParams(rlp);
+
+        left.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        right.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        row.addView(left);
+        MochaUi.addHorizontalGap(row, activity, 5);
+        row.addView(right);
+        parent.addView(row);
+    }
+
+    private interface RunnableWithTarget {
+        void run(String suffixOrUrl, String label, boolean external);
+    }
+
+    private WebHubDialog() {
+    }
+}

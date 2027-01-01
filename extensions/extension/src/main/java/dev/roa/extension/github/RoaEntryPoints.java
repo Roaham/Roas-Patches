@@ -1,0 +1,214 @@
+package dev.roa.extension.github;
+
+import android.app.Activity;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import app.morphe.extension.shared.Logger;
+import app.morphe.extension.shared.ResourceUtils;
+
+/**
+ * Puntos de entrada llamados por los hooks de bytecode en MainActivity y SettingsActivity.
+ */
+@SuppressWarnings("unused")
+public final class RoaEntryPoints {
+    private static final String DOCK_TAG = "roa_tui_dock";
+    private static final String SETTINGS_BAR_TAG = "roa_settings_bar";
+
+    private static boolean dockExpanded = false;
+
+    public static void onMainActivityReady(Activity activity) {
+        try {
+            View decor = activity.getWindow().getDecorView();
+            decor.post(() -> attachOrRefreshDock(activity));
+        } catch (Exception ex) {
+            Logger.printException(() -> "onMainActivityReady failure", ex);
+        }
+    }
+
+    public static void onSettingsActivityCreated(Activity activity) {
+        try {
+            View decor = activity.getWindow().getDecorView();
+            decor.post(() -> attachSettingsBar(activity));
+        } catch (Exception ex) {
+            Logger.printException(() -> "onSettingsActivityCreated failure", ex);
+        }
+    }
+
+    private static void attachOrRefreshDock(Activity activity) {
+        try {
+            if (activity.isFinishing() || activity.isDestroyed()) return;
+            View root = activity.findViewById(android.R.id.content);
+            if (!(root instanceof FrameLayout)) {
+                return;
+            }
+            FrameLayout content = (FrameLayout) root;
+            View existing = content.findViewWithTag(DOCK_TAG);
+            if (existing != null) {
+                content.removeView(existing);
+            }
+
+            boolean dockPatched = RoaSettings.isFeaturePatched(RoaSettings.FEATURE_DOCK);
+            if (!dockPatched || !RoaSettings.DOCK_ENABLED.get()) {
+                return;
+            }
+
+            boolean expanded = dockExpanded || !RoaSettings.DOCK_COMPACT.get();
+
+            LinearLayout dock = new LinearLayout(activity);
+            dock.setTag(DOCK_TAG);
+            dock.setOrientation(LinearLayout.HORIZONTAL);
+            dock.setGravity(Gravity.CENTER_VERTICAL);
+            dock.setBackground(MochaUi.box(MochaUi.MANTLE, MochaUi.MAUVE, 1.25f, activity));
+            dock.setElevation(MochaUi.dp(activity, 8));
+
+            int bp = MochaUi.dp(activity, 8);
+            int by = MochaUi.dp(activity, 6);
+
+            if (expanded) {
+                if (RoaSettings.isFeaturePatched(RoaSettings.FEATURE_TRENDING) && RoaSettings.TRENDING_ENABLED.get()) {
+                    TextView trendBtn = dockButton(activity, "trend", MochaUi.MAUVE, bp, by,
+                            v -> TrendingFeedDialog.show(activity));
+                    dock.addView(trendBtn);
+                    dock.addView(dockDivider(activity));
+                }
+                if (RoaSettings.isFeaturePatched(RoaSettings.FEATURE_WEB_BRIDGE) && RoaSettings.WEB_BRIDGE_ENABLED.get()) {
+                    TextView webBtn = dockButton(activity, "web", MochaUi.BLUE, bp, by,
+                            v -> WebHubDialog.show(activity));
+                    dock.addView(webBtn);
+                    dock.addView(dockDivider(activity));
+                }
+                TextView cfgBtn = dockButton(activity, "cfg", MochaUi.SUBTEXT0, bp, by,
+                        v -> RoaSettingsDialog.show(activity, () -> attachOrRefreshDock(activity)));
+                dock.addView(cfgBtn);
+
+                if (RoaSettings.DOCK_COMPACT.get()) {
+                    dock.addView(dockDivider(activity));
+                    TextView foldBtn = dockButton(activity, "×", MochaUi.OVERLAY0, bp, by, v -> {
+                        dockExpanded = false;
+                        attachOrRefreshDock(activity);
+                    });
+                    dock.addView(foldBtn);
+                }
+            } else {
+                TextView pill = dockButton(activity, "gh+", MochaUi.MAUVE, bp, by, v -> {
+                    dockExpanded = true;
+                    attachOrRefreshDock(activity);
+                });
+                pill.setOnLongClickListener(v -> {
+                    RoaSettingsDialog.show(activity, () -> attachOrRefreshDock(activity));
+                    return true;
+                });
+                dock.addView(pill);
+            }
+
+            String pos = RoaSettings.DOCK_POSITION.get();
+            FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+            );
+            if ("top_right".equals(pos)) {
+                lp.gravity = Gravity.TOP | Gravity.END;
+                lp.topMargin = MochaUi.dp(activity, 92);
+                lp.rightMargin = MochaUi.dp(activity, 10);
+            } else if ("bottom_left".equals(pos)) {
+                lp.gravity = Gravity.BOTTOM | Gravity.START;
+                lp.bottomMargin = MochaUi.dp(activity, 96);
+                lp.leftMargin = MochaUi.dp(activity, 10);
+            } else {
+                lp.gravity = Gravity.BOTTOM | Gravity.END;
+                lp.bottomMargin = MochaUi.dp(activity, 96);
+                lp.rightMargin = MochaUi.dp(activity, 10);
+            }
+
+            content.addView(dock, lp);
+        } catch (Exception ex) {
+            Logger.printException(() -> "attachOrRefreshDock failure", ex);
+        }
+    }
+
+    private static void attachSettingsBar(Activity activity) {
+        try {
+            if (activity.isFinishing() || activity.isDestroyed()) return;
+            View root = activity.findViewById(android.R.id.content);
+            if (!(root instanceof FrameLayout)) {
+                return;
+            }
+            FrameLayout content = (FrameLayout) root;
+            if (content.findViewWithTag(SETTINGS_BAR_TAG) != null) {
+                return;
+            }
+
+            LinearLayout bar = new LinearLayout(activity);
+            bar.setTag(SETTINGS_BAR_TAG);
+            bar.setOrientation(LinearLayout.HORIZONTAL);
+            bar.setGravity(Gravity.CENTER_VERTICAL);
+            bar.setBackground(MochaUi.box(MochaUi.MANTLE, MochaUi.MAUVE, 1.25f, activity));
+            bar.setElevation(MochaUi.dp(activity, 10));
+            int px = MochaUi.dp(activity, 12);
+            int py = MochaUi.dp(activity, 10);
+            bar.setPadding(px, py, px, py);
+
+            TextView label = MochaUi.monoText(activity, "roa's patches :: ajustes", 12f, MochaUi.MAUVE, true);
+            label.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            bar.addView(label);
+
+            TextView openBtn = MochaUi.monoText(activity, "[ abrir ]", 11.5f, MochaUi.TEXT, true);
+            bar.addView(openBtn);
+
+            bar.setOnClickListener(v -> RoaSettingsDialog.show(activity, null));
+
+            FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+            );
+            lp.gravity = Gravity.BOTTOM;
+            int margin = MochaUi.dp(activity, 12);
+            lp.leftMargin = margin;
+            lp.rightMargin = margin;
+            lp.bottomMargin = MochaUi.dp(activity, 28);
+
+            // Da margen inferior al contenedor de ajustes para no tapar la última fila.
+            int settingsId = ResourceUtils.getIdIdentifier("settings_container");
+            View settingsContainer = activity.findViewById(settingsId);
+            if (settingsContainer != null) {
+                settingsContainer.setPadding(
+                        settingsContainer.getPaddingLeft(),
+                        settingsContainer.getPaddingTop(),
+                        settingsContainer.getPaddingRight(),
+                        MochaUi.dp(activity, 88)
+                );
+                if (settingsContainer instanceof ViewGroup) {
+                    ((ViewGroup) settingsContainer).setClipToPadding(false);
+                }
+            }
+
+            content.addView(bar, lp);
+        } catch (Exception ex) {
+            Logger.printException(() -> "attachSettingsBar failure", ex);
+        }
+    }
+
+    private static TextView dockButton(Activity activity, String label, int color, int px, int py, View.OnClickListener onClick) {
+        TextView tv = MochaUi.monoText(activity, label, 11f, color, true);
+        tv.setPadding(px, py, px, py);
+        tv.setClickable(true);
+        tv.setFocusable(true);
+        tv.setOnClickListener(onClick);
+        return tv;
+    }
+
+    private static View dockDivider(Activity activity) {
+        View div = new View(activity);
+        div.setBackgroundColor(MochaUi.SURFACE0);
+        div.setLayoutParams(new LinearLayout.LayoutParams(MochaUi.dp(activity, 1), MochaUi.dp(activity, 18)));
+        return div;
+    }
+
+    private RoaEntryPoints() {
+    }
+}
