@@ -16,4 +16,16 @@ object Constants {
             AppTarget(version = null, isExperimental = true, minSdk = 32),
         ),
     )
+
+    val COMPATIBILITY_ANTIGRAVITY = Compatibility(
+        name = "Google Antigravity",
+        packageName = "com.google.android.apps.antigravity",
+        apkFileType = ApkFileType.APKM,
+        appIconColor = 0x1E1E2E,
+        signatures = setOf("618fbe3ba053b7bc58d8b0e9899af7074af6f8a4005b4980d91d8ea842813215"),
+        targets = listOf(
+            AppTarget(version = "2026.12.18.1048586977", minSdk = 30),
+            AppTarget(version = null, isExperimental = true, minSdk = 30),
+        ),
+    )
 }
