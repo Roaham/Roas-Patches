@@ -9,7 +9,7 @@ import dev.roa.patches.shared.Constants.COMPATIBILITY_GITHUB
 @Suppress("unused")
 val developerSettingsPatch = patch(
     name = "Unlock developer settings shortcut",
-    description = "Adds shortcuts inside Roa's Patches settings to launch GitHub's hidden DeveloperSettingsActivity and TestingSettingsActivity.",
+    description = "Adds shortcuts inside Settings -> Roa's Patches to launch GitHub's hidden DeveloperSettingsActivity, TestingSettingsActivity, Copilot overrides, and Mocked API responses.",
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_GITHUB)

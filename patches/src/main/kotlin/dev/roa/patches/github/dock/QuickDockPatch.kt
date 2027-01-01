@@ -9,8 +9,8 @@ import dev.roa.patches.shared.Constants.COMPATIBILITY_GITHUB
 @Suppress("unused")
 val quickDockPatch = patch(
     name = "TUI Quick Dock",
-    description = "Adds a collapsible Catppuccin Mocha system24 floating dock ([gh+]) to quickly open Trending, Web Hub, and Roa's Patches settings.",
-    default = true,
+    description = "Optional floating [gh+] quick dock overlay (disabled by default; all features are natively integrated into GitHub's Explore, Repository/File menus, and Settings).",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_GITHUB)
 

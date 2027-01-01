@@ -16,18 +16,18 @@ internal object MainActivityOnResumeFingerprint : Fingerprint(
     parameters = emptyList(),
 )
 
-internal object SettingsActivityOnCreateFingerprint : Fingerprint(
-    definingClass = "Lcom/github/android/settings/SettingsActivity;",
-    name = "onCreate",
+internal object SettingsFragmentOnCreatePreferencesFingerprint : Fingerprint(
+    definingClass = "Lcom/github/android/settings/SettingsFragment;",
+    name = "r3",
     returnType = "V",
-    parameters = listOf("Landroid/os/Bundle;"),
+    parameters = emptyList(),
 )
 
-internal object SimplifiedLoginActivityOnCreateFingerprint : Fingerprint(
-    definingClass = "Lcom/github/android/auth/SimplifiedLoginActivity;",
-    name = "onCreate",
+internal object PreferencePerformClickFingerprint : Fingerprint(
+    definingClass = "Landroidx/preference/Preference;",
+    name = "s",
     returnType = "V",
-    parameters = listOf("Landroid/os/Bundle;"),
+    parameters = listOf("Landroid/view/View;"),
 )
 
 internal object GetIncludedSettingsExtensionFingerprint : Fingerprint(

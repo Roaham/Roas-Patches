@@ -47,6 +47,18 @@ public final class WebBridgeExtension {
             "document.head&&document.head.appendChild(s);" +
             "}catch(e){}})();";
 
+    private static final String THIRD_PARTY_MOCHA_CSS_JS =
+            "(function(){try{" +
+            "if(document.getElementById('roa-mocha-3p-css'))return;" +
+            "var s=document.createElement('style');s.id='roa-mocha-3p-css';" +
+            "s.textContent='html,body,main,article,header,footer,nav,section,aside{background:#11111b!important;color:#cdd6f4!important;border-color:#313244!important;}" +
+            "pre,code,input,textarea,select,button,[role=\"button\"],[class*=\"card\"],[class*=\"bg-white\"],[class*=\"bg-gray\"],[class*=\"bg-neutral\"]{" +
+            "background:#181825!important;color:#cdd6f4!important;border-color:#313244!important;}" +
+            "a{color:#cba6f7!important;}p,li,span,h1,h2,h3,h4,td,th{color:#cdd6f4!important;}" +
+            "*{border-radius:0px!important;}';" +
+            "document.head&&document.head.appendChild(s);" +
+            "}catch(e){}})();";
+
     public static void enhanceWebViewActivity(Activity activity) {
         try {
             if (activity == null) return;
@@ -153,11 +165,13 @@ public final class WebBridgeExtension {
                     } else {
                         super.onPageFinished(view, url);
                     }
-                    if (RoaSettings.WEB_MOCHA_CSS.get()
-                            && url != null
-                            && (url.contains("github.com") || url.contains("gist.github.com"))) {
+                    if (RoaSettings.WEB_MOCHA_CSS.get() && url != null) {
                         try {
-                            view.evaluateJavascript(MOCHA_CSS_JS, null);
+                            if (url.contains("github.com") || url.contains("gist.github.com")) {
+                                view.evaluateJavascript(MOCHA_CSS_JS, null);
+                            } else if (url.contains("deepwiki.com") || url.contains("star-history.com")) {
+                                view.evaluateJavascript(THIRD_PARTY_MOCHA_CSS_JS, null);
+                            }
                         } catch (Throwable ignored) {
                         }
                     }

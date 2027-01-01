@@ -48,9 +48,14 @@ public final class GitHubNavigator {
     }
 
     public static void openRepoInApp(Activity activity, String ownerRepo) {
+        openRepoInApp((Context) activity, ownerRepo);
+    }
+
+    public static void openRepoInApp(Context context, String ownerRepo) {
+        if (context == null) return;
         String clean = normalizeOwnerRepo(ownerRepo);
         if (clean.isEmpty()) {
-            toast(activity, "[err] formato esperado: owner/repo");
+            toast(context, "[err] formato esperado: owner/repo");
             return;
         }
         RoaSettings.LAST_REPO.save(clean);
@@ -58,27 +63,39 @@ public final class GitHubNavigator {
         try {
             Intent intent = new Intent(Intent.ACTION_VIEW, uri);
             intent.setComponent(new ComponentName(PKG, DEEP_LINK_ACTIVITY));
-            activity.startActivity(intent);
+            if (!(context instanceof Activity)) {
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            }
+            context.startActivity(intent);
         } catch (Exception ex) {
             Logger.printException(() -> "DeepLinkActivity fallback for " + clean, ex);
-            openInEnhancedWebView(activity, uri.toString(), clean);
+            openInEnhancedWebView(context, uri.toString(), clean);
         }
     }
 
     public static void openInEnhancedWebView(Activity activity, String url, String title) {
+        openInEnhancedWebView((Context) activity, url, title);
+    }
+
+    public static void openInEnhancedWebView(Context context, String url, String title) {
+        if (context == null || url == null || url.isEmpty()) return;
         try {
             Intent intent = new Intent();
             intent.setComponent(new ComponentName(PKG, WEBVIEW_ACTIVITY));
             intent.putExtra("EXTRA_URL", url);
             intent.putExtra("EXTRA_TITLE", title);
-            activity.startActivity(intent);
+            if (!(context instanceof Activity)) {
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            }
+            context.startActivity(intent);
         } catch (Exception ex) {
             Logger.printException(() -> "WebViewActivity fallback for " + url, ex);
-            openInExternalBrowser(activity, url);
+            openInExternalBrowser(context, url);
         }
     }
 
     public static void openInExternalBrowser(Context context, String url) {
+        if (context == null || url == null || url.isEmpty()) return;
         try {
             Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
@@ -89,17 +106,26 @@ public final class GitHubNavigator {
     }
 
     public static void launchInternalActivity(Activity activity, String className) {
+        launchInternalActivity((Context) activity, className);
+    }
+
+    public static void launchInternalActivity(Context context, String className) {
+        if (context == null || className == null) return;
         try {
             Intent intent = new Intent();
             intent.setComponent(new ComponentName(PKG, className));
-            activity.startActivity(intent);
+            if (!(context instanceof Activity)) {
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            }
+            context.startActivity(intent);
         } catch (Exception ex) {
             Logger.printException(() -> "Failed launching " + className, ex);
-            toast(activity, "[err] pantalla no disponible");
+            toast(context, "[err] pantalla no disponible");
         }
     }
 
     public static void copyToClipboard(Context context, String label, String text) {
+        if (context == null) return;
         try {
             ClipboardManager cm = (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
             if (cm != null) {
@@ -112,7 +138,9 @@ public final class GitHubNavigator {
     }
 
     public static void toast(Context context, String message) {
-        Toast.makeText(context.getApplicationContext(), message, Toast.LENGTH_SHORT).show();
+        if (context == null) return;
+        Context app = context.getApplicationContext();
+        Toast.makeText(app != null ? app : context, message, Toast.LENGTH_SHORT).show();
     }
 
     private GitHubNavigator() {
