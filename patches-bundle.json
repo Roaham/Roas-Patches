@@ -1,7 +1,7 @@
 {
-  "created_at": "2027-01-01T03:38:55",
-  "description": "## [1.1.0](https://github.com/Roaham/Roas-Patches/compare/v1.0.0...v1.1.0) (2027-01-01)\n\n### ✨ New Features\n\n* add Android 11 compatibility patch for Google Antigravity ([1a056f4](https://github.com/Roaham/Roas-Patches/commit/1a056f44991b732613d67717d25ffba0c00b58e7))\n\n### 🐛 Bug Fixes\n\n* inject GitHub hooks at method entry to prevent R8 VerifyError ([983019d](https://github.com/Roaham/Roas-Patches/commit/983019d08d1124c87d6582f5feb1ac585d778c3d))",
-  "download_url": "https://github.com/Roaham/Roas-Patches/releases/download/v1.1.0/patches-1.1.0.mpp",
+  "created_at": "2027-01-01T03:53:44",
+  "description": "## [1.2.0](https://github.com/Roaham/Roas-Patches/compare/v1.1.0...v1.2.0) (2027-01-01)\n\n### ✨ New Features\n\n* add Morphe MicroG support patch for Google Antigravity ([81d6692](https://github.com/Roaham/Roas-Patches/commit/81d6692d509365e98ea5ad92e9260cec1136f88a))\n\n### 🐛 Bug Fixes\n\n* resolve GitHub dialog ClassCastException and harden settings/lifecycle ([14f3335](https://github.com/Roaham/Roas-Patches/commit/14f333539c26929848e948b0b5fec31d677131bb))",
+  "download_url": "https://github.com/Roaham/Roas-Patches/releases/download/v1.2.0/patches-1.2.0.mpp",
   "signature_download_url": "",
-  "version": "1.1.0"
+  "version": "1.2.0"
 }
