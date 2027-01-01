@@ -9,16 +9,11 @@ Pulsa para añadir esta fuente: https://morphe.software/add-source?github=Roaham
 ## Parches incluidos
 
 <!-- PATCHES_START EXPANDED -->
+> **[v1.0.0](https://github.com/Roaham/Roas-Patches/releases/tag/v1.0.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**6 patches** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
-| Parche | Por defecto | Qué hace |
-| --- | --- | --- |
-| **Trending & Discovery Feed** | Sí | Feed diario/semanal/mensual con selector de fuente (`GitHub Trending`, `OSS Insight`, `GitHub Search API`, `Hacker News`), filtro por lenguaje, caché de 15 min y acciones rápidas (`app`, `web`, `clone`, `zip`). |
-| **Browser Features Bridge** | Sí | Mejora la `WebViewActivity` interna con barra inferior TUI (`←`, `→`, `↻`, `pc/mob`, `css/raw`, `ext`, `url`), CSS Catppuccin Mocha opcional, User-Agent de escritorio y Hub web (`github.dev`, `Code Search`, `Settings`, `Actions`, `Insights`, `Network Graph`, `DeepWiki`, `Star History`, descarga `.zip`). |
-| **TUI Quick Dock** | Sí | Dock flotante contraíble `[gh+]` (`trend · web · cfg`) con posición configurable y menú de ajustes en tiempo de ejecución. |
-| **Catppuccin Mocha Theme** | Sí | Reemplaza la paleta oscura XML de GitHub Mobile (`res/values-night/colors.xml`) por Catppuccin Mocha con color de acento configurable (`Mauve`, `Lavender`, `Pink`, `Blue`, `Teal`) y opción `AMOLED`. |
-| **Remove tracking permissions** | Sí | Elimina permisos de seguimiento (`AD_ID`, `ACCESS_ADSERVICES_AD_ID`, `ACCESS_ADSERVICES_ATTRIBUTION`, `BIND_GET_INSTALL_REFERRER_SERVICE`) del `AndroidManifest.xml`. |
-| **Unlock developer settings shortcut** | No | Añade accesos dentro del menú de ajustes para abrir `DeveloperSettingsActivity` y `TestingSettingsActivity` internos de GitHub. |
-
+| # | App | Patches | Version | Package |
+|---|---|---|---|---|
+| 1 | [**GitHub**](PATCHES.md#github-comgithubandroid) | 6 | `1.289.1` | [`com.github.android`](https://play.google.com/store/apps/details?id=com.github.android) |
 <!-- PATCHES_END -->
 
 ## Compatibilidad verificada
