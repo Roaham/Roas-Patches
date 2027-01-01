@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.1.0** (`main`) · **7 patches** across **2 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.2.0** (`main`) · **8 patches** across **2 apps** · back to [README](README.md)
 
 ---
 
@@ -26,5 +26,6 @@
 | Patch | Details |
 |---|---|
 | **Android 11 compatibility** | Lowers minSdkVersion to Android 11 (API 30) and shims Android 12-14 (API 31-34) framework calls so Google Antigravity runs on Android 11, 12, and 13 devices. |
+| **MicroG support** | Routes Google Play Services and Google account auth calls in Google Antigravity to Morphe MicroG (8.0.2+ recommended for GoogleAuthAangService) with package signature spoofing.<br><sub>Options: MicroG / GmsCore vendor, Target package name</sub> |
 
 ---

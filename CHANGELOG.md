@@ -1,3 +1,13 @@
+## [1.2.0](https://github.com/Roaham/Roas-Patches/compare/v1.1.0...v1.2.0) (2027-01-01)
+
+### ✨ New Features
+
+* add Morphe MicroG support patch for Google Antigravity ([81d6692](https://github.com/Roaham/Roas-Patches/commit/81d6692d509365e98ea5ad92e9260cec1136f88a))
+
+### 🐛 Bug Fixes
+
+* resolve GitHub dialog ClassCastException and harden settings/lifecycle ([14f3335](https://github.com/Roaham/Roas-Patches/commit/14f333539c26929848e948b0b5fec31d677131bb))
+
 ## [1.1.0](https://github.com/Roaham/Roas-Patches/compare/v1.0.0...v1.1.0) (2027-01-01)
 
 ### ✨ New Features
