@@ -527,6 +527,123 @@ private val SHIM_TABLE: Map<MethodKey, ImmutableMethodReference> = buildMap {
         emptyList(),
         "I",
     )
+    instanceShim(
+        "Landroid/app/UiModeManager;",
+        "setApplicationNightMode",
+        listOf("I"),
+        "V",
+    )
+    instanceShim(
+        "Landroid/content/Context;",
+        "isUiContext",
+        emptyList(),
+        "Z",
+    )
+    instanceShim(
+        "Landroid/os/StrictMode\$VmPolicy\$Builder;",
+        "permitUnsafeIntentLaunch",
+        emptyList(),
+        "Landroid/os/StrictMode\$VmPolicy\$Builder;",
+    )
+    instanceShim(
+        "Landroid/net/NetworkRequest\$Builder;",
+        "setIncludeOtherUidNetworks",
+        listOf("Z"),
+        "Landroid/net/NetworkRequest\$Builder;",
+    )
+    instanceShim(
+        "Landroid/net/NetworkRequest;",
+        "getCapabilities",
+        emptyList(),
+        "[I",
+        shimName = "networkRequestGetCapabilities",
+    )
+    instanceShim(
+        "Landroid/net/NetworkRequest;",
+        "getTransportTypes",
+        emptyList(),
+        "[I",
+        shimName = "networkRequestGetTransportTypes",
+    )
+    instanceShim(
+        "Landroid/media/AudioRecord\$Builder;",
+        "setContext",
+        listOf("Landroid/content/Context;"),
+        "Landroid/media/AudioRecord\$Builder;",
+        shimName = "audioRecordSetContext",
+    )
+    instanceShim(
+        "Landroid/media/AudioTrack;",
+        "setStartThresholdInFrames",
+        listOf("I"),
+        "I",
+        shimName = "audioTrackSetStartThresholdInFrames",
+    )
+    instanceShim(
+        "Landroid/view/WindowManager\$LayoutParams;",
+        "setBlurBehindRadius",
+        listOf("I"),
+        "V",
+    )
+    instanceShim(
+        "Landroid/view/View;",
+        "clearViewTranslationCallback",
+        emptyList(),
+        "V",
+    )
+    staticMethodShim(
+        "Landroid/view/SoundEffectConstants;",
+        "getConstantForFocusDirection",
+        listOf("I", "Z"),
+        "I",
+    )
+    instanceShim(
+        "Landroid/view/DisplayCutout;",
+        "getCutoutPath",
+        emptyList(),
+        "Landroid/graphics/Path;",
+    )
+    instanceShim(
+        "Landroid/util/SparseArray;",
+        "contentEquals",
+        listOf("Landroid/util/SparseArray;"),
+        "Z",
+        shimName = "sparseArrayContentEquals",
+    )
+    instanceShim(
+        "Landroid/util/SparseArray;",
+        "contentHashCode",
+        emptyList(),
+        "I",
+        shimName = "sparseArrayContentHashCode",
+    )
+    // Additional API 33 shims discovered on real Android 11 testing
+    instanceShim(
+        "Landroid/view/accessibility/AccessibilityNodeInfo;",
+        "getUniqueId",
+        emptyList(),
+        "Ljava/lang/String;",
+    )
+    instanceShim(
+        "Landroid/view/accessibility/AccessibilityNodeInfo;",
+        "isTextSelectable",
+        emptyList(),
+        "Z",
+    )
+    instanceShim(
+        "Landroid/text/BoringLayout;",
+        "isFallbackLineSpacingEnabled",
+        emptyList(),
+        "Z",
+        shimName = "boringLayoutIsFallbackLineSpacingEnabled",
+    )
+    instanceShim(
+        "Landroid/text/StaticLayout;",
+        "isFallbackLineSpacingEnabled",
+        emptyList(),
+        "Z",
+        shimName = "staticLayoutIsFallbackLineSpacingEnabled",
+    )
 }
 
 internal object MobileMainActivityOnCreateFingerprint : Fingerprint(
@@ -612,7 +729,275 @@ private val apiCompatBytecodePatch = bytecodePatch {
                     )
                     continue
                 }
+                // Remove direct ViewTranslationCallback (API 31+) reference from evk.c so evk verifies cleanly on API 30.
+                val callsSetViewTranslation = method.returnType == "V" &&
+                    method.parameterTypes.size == 1 &&
+                    method.parameterTypes[0].toString() == "Landroid/view/View;" &&
+                    impl.instructions.any { insn ->
+                        insn is ReferenceInstruction &&
+                            insn.reference is MethodReference &&
+                            (insn.reference as MethodReference).let { r ->
+                                r.definingClass == "Landroid/view/View;" && r.name == "setViewTranslationCallback"
+                            }
+                    }
+                if (callsSetViewTranslation) {
+                    val mutableClass = mutableClassDefBy(classDef)
+                    val mutableMethod = mutableClass.methods.first { m ->
+                        m.name == method.name &&
+                            m.returnType == method.returnType &&
+                            m.parameterTypes == method.parameterTypes
+                    }
+                    val origCount = mutableMethod.instructions.count()
+                    mutableMethod.addInstructions(
+                        0,
+                        """
+                            invoke-static { p0 }, $COMPAT_CLASS->enableComposeViewTranslation(Landroid/view/View;)V
+                            return-void
+                        """.trimIndent(),
+                    )
+                    for (idx in (origCount + 1) downTo 2) {
+                        mutableMethod.removeInstruction(idx)
+                    }
+                    continue
+                }
+                // Guard evh.k(Display, int) calling Display.getRoundedCorner (API 31+) so RoundedCorner is never resolved on API 30.
+                val callsDisplayRoundedCorner = method.parameterTypes.size == 2 &&
+                    method.parameterTypes[0].toString() == "Landroid/view/Display;" &&
+                    method.parameterTypes[1].toString() == "I" &&
+                    method.returnType.startsWith("L") &&
+                    impl.instructions.any { insn ->
+                        insn is ReferenceInstruction &&
+                            insn.reference is MethodReference &&
+                            (insn.reference as MethodReference).let { r ->
+                                r.definingClass == "Landroid/view/Display;" && r.name == "getRoundedCorner"
+                            }
+                    }
+                if (callsDisplayRoundedCorner) {
+                    val mutableClass = mutableClassDefBy(classDef)
+                    val mutableMethod = mutableClass.methods.first { m ->
+                        m.name == method.name &&
+                            m.returnType == method.returnType &&
+                            m.parameterTypes == method.parameterTypes
+                    }
+                    val firstOriginal = mutableMethod.instructions.first()
+                    mutableMethod.addInstructionsWithLabels(
+                        0,
+                        """
+                            invoke-static { }, $COMPAT_CLASS->isAtLeastApi31()Z
+                            move-result v0
+                            if-nez v0, :api31_rounded_corner
+                            const/4 v0, 0x0
+                            return-object v0
+                        """.trimIndent(),
+                        ExternalLabel("api31_rounded_corner", firstOriginal),
+                    )
+                    continue
+                }
+                // Guard GoogleApi constructor's Context.getAttributionSource() (API 31+) so AttributionSource is never touched on API 30.
+                val getAttrIdx = impl.instructions.indexOfFirst { insn ->
+                    insn is ReferenceInstruction &&
+                        insn.reference is MethodReference &&
+                        (insn.reference as MethodReference).let { r ->
+                            r.definingClass == "Landroid/content/Context;" && r.name == "getAttributionSource"
+                        }
+                }
+                if (getAttrIdx >= 2 && method.name == "<init>") {
+                    val mutableClass = mutableClassDefBy(classDef)
+                    val mutableMethod = mutableClass.methods.first { m ->
+                        m.name == method.name &&
+                            m.returnType == method.returnType &&
+                            m.parameterTypes == method.parameterTypes
+                    }
+                    val mInsns = mutableMethod.instructions
+                    val newInstanceIdx = getAttrIdx - 1
+                    val iputIdx = getAttrIdx + 3
+                    if (iputIdx + 1 < mInsns.size && mInsns[newInstanceIdx].opcode == Opcode.NEW_INSTANCE && mInsns[iputIdx].opcode == Opcode.IPUT_OBJECT) {
+                        val iputInsn = mInsns[iputIdx]
+                        val afterIputInsn = mInsns[iputIdx + 1]
+                        // Restore v0 ("LifecycleFragmentImpl") immediately after iput-object so every path keeps v0 valid.
+                        mutableMethod.addInstructions(
+                            iputIdx + 1,
+                            "const-string v0, \"LifecycleFragmentImpl\"",
+                        )
+                        mutableMethod.addInstructionsWithLabels(
+                            newInstanceIdx,
+                            """
+                                invoke-static { }, $COMPAT_CLASS->isAtLeastApi31()Z
+                                move-result v0
+                                if-eqz v0, :skip_attribution_source
+                            """.trimIndent(),
+                            ExternalLabel("skip_attribution_source", iputInsn),
+                        )
+                        continue
+                    }
+                }
+                // Guard Toolbar.t() and Compose Popup's findOnBackInvokedDispatcher() (API 33+).
+                val findBackIdx = impl.instructions.indexOfFirst { insn ->
+                    insn is ReferenceInstruction &&
+                        insn.reference is MethodReference &&
+                        (insn.reference as MethodReference).let { r ->
+                            r.definingClass == "Landroid/view/View;" && r.name == "findOnBackInvokedDispatcher"
+                        }
+                }
+                if (findBackIdx != -1) {
+                    val mutableClass = mutableClassDefBy(classDef)
+                    val mutableMethod = mutableClass.methods.first { m ->
+                        m.name == method.name &&
+                            m.returnType == method.returnType &&
+                            m.parameterTypes == method.parameterTypes
+                    }
+                    if (findBackIdx == 0 && method.returnType == "V") {
+                        val firstOriginal = mutableMethod.instructions.first()
+                        mutableMethod.addInstructionsWithLabels(
+                            0,
+                            """
+                                invoke-static { }, $COMPAT_CLASS->isAtLeastApi33()Z
+                                move-result v0
+                                if-nez v0, :has_back_invoked
+                                return-void
+                            """.trimIndent(),
+                            ExternalLabel("has_back_invoked", firstOriginal),
+                        )
+                        continue
+                    } else {
+                        val insnList = impl.instructions.toList()
+                        if (findBackIdx + 2 < insnList.size &&
+                            insnList[findBackIdx + 1].opcode == Opcode.MOVE_RESULT_OBJECT &&
+                            insnList[findBackIdx + 2].opcode == Opcode.IF_EQZ
+                        ) {
+                            val mInsns = mutableMethod.instructions
+                            val resReg = (mInsns[findBackIdx + 1] as OneRegisterInstruction).registerA
+                            val afterBlock = mInsns.indexOfFirst { insn -> insn.opcode == Opcode.RETURN_VOID }
+                            if (afterBlock > findBackIdx + 2) {
+                                mutableMethod.addInstructionsWithLabels(
+                                    findBackIdx,
+                                    """
+                                        invoke-static { }, $COMPAT_CLASS->isAtLeastApi33()Z
+                                        move-result v$resReg
+                                        if-eqz v$resReg, :skip_back_invoked
+                                    """.trimIndent(),
+                                    ExternalLabel("skip_back_invoked", mInsns[afterBlock]),
+                                )
+                                continue
+                            }
+                        }
+                    }
+                }
+                // Guard all 3 getOnBackInvokedDispatcher() (API 33+) call sites (dk.R, lr.onCreate, md.a).
+                val getBackIdx = impl.instructions.indexOfFirst { insn ->
+                    insn is ReferenceInstruction &&
+                        insn.reference is MethodReference &&
+                        (insn.reference as MethodReference).let { r ->
+                            r.name == "getOnBackInvokedDispatcher" &&
+                                r.returnType == "Landroid/window/OnBackInvokedDispatcher;"
+                        }
+                }
+                if (getBackIdx != -1) {
+                    val insnList = impl.instructions.toList()
+                    val mutableClass = mutableClassDefBy(classDef)
+                    val mutableMethod = mutableClass.methods.first { m ->
+                        m.name == method.name &&
+                            m.returnType == method.returnType &&
+                            m.parameterTypes == method.parameterTypes
+                    }
+                    val mInsns = mutableMethod.instructions
+                    var guarded = false
+                    if (getBackIdx >= 1 &&
+                        getBackIdx + 4 < insnList.size &&
+                        insnList[getBackIdx - 1].opcode == Opcode.IF_EQZ &&
+                        insnList[getBackIdx + 4].opcode == Opcode.IPUT_OBJECT
+                    ) {
+                        val reg = (insnList[getBackIdx - 1] as OneRegisterInstruction).registerA
+                        mutableMethod.addInstructionsWithLabels(
+                            getBackIdx,
+                            """
+                                invoke-static { }, $COMPAT_CLASS->isAtLeastApi33()Z
+                                move-result v$reg
+                                if-eqz v$reg, :skip_back_dispatcher
+                            """.trimIndent(),
+                            ExternalLabel("skip_back_dispatcher", mInsns[getBackIdx + 4]),
+                        )
+                        guarded = true
+                    } else if (getBackIdx + 4 < insnList.size &&
+                        insnList[getBackIdx + 1].opcode == Opcode.MOVE_RESULT_OBJECT &&
+                        insnList[getBackIdx + 3] is ReferenceInstruction &&
+                        (insnList[getBackIdx + 3] as ReferenceInstruction).reference.let { r ->
+                            r is MethodReference && r.name == "v" &&
+                                r.parameterTypes.size == 1 &&
+                                r.parameterTypes[0].toString() == "Landroid/window/OnBackInvokedDispatcher;"
+                        }
+                    ) {
+                        val reg = (insnList[getBackIdx + 1] as OneRegisterInstruction).registerA
+                        mutableMethod.addInstructionsWithLabels(
+                            getBackIdx,
+                            """
+                                invoke-static { }, $COMPAT_CLASS->isAtLeastApi33()Z
+                                move-result v$reg
+                                if-eqz v$reg, :skip_dialog_back
+                            """.trimIndent(),
+                            ExternalLabel("skip_dialog_back", mInsns[getBackIdx + 4]),
+                        )
+                        guarded = true
+                    } else if (getBackIdx >= 3 &&
+                        getBackIdx + 5 < insnList.size &&
+                        insnList[getBackIdx - 3].opcode == Opcode.IGET_OBJECT &&
+                        insnList[getBackIdx + 5].opcode == Opcode.GOTO
+                    ) {
+                        val reg = (insnList[getBackIdx - 3] as TwoRegisterInstruction).registerA
+                        mutableMethod.addInstructionsWithLabels(
+                            getBackIdx - 3,
+                            """
+                                invoke-static { }, $COMPAT_CLASS->isAtLeastApi33()Z
+                                move-result v$reg
+                                if-eqz v$reg, :skip_act_back
+                            """.trimIndent(),
+                            ExternalLabel("skip_act_back", mInsns[getBackIdx + 5]),
+                        )
+                        guarded = true
+                    }
+                    if (guarded) {
+                        continue
+                    }
+                }
+                // Guard iup.l's LineBreakConfig.Builder (API 33+) so LineBreakConfig$Builder is never resolved on API 30-32.
+                val lineBreakIdx = impl.instructions.indexOfFirst { insn ->
+                    insn.opcode == Opcode.NEW_INSTANCE &&
+                        insn is ReferenceInstruction &&
+                        insn.reference.toString() == "Landroid/graphics/text/LineBreakConfig\$Builder;"
+                }
+                if (lineBreakIdx != -1) {
+                    val insnList = impl.instructions.toList()
+                    val setCfgIdx = insnList.indexOfFirst { insn ->
+                        insn is ReferenceInstruction &&
+                            insn.reference is MethodReference &&
+                            (insn.reference as MethodReference).let { r ->
+                                r.definingClass == "Landroid/text/StaticLayout\$Builder;" &&
+                                    r.name == "setLineBreakConfig"
+                            }
+                    }
+                    if (setCfgIdx > lineBreakIdx && setCfgIdx + 1 < insnList.size) {
+                        val mutableClass = mutableClassDefBy(classDef)
+                        val mutableMethod = mutableClass.methods.first { m ->
+                            m.name == method.name &&
+                                m.returnType == method.returnType &&
+                                m.parameterTypes == method.parameterTypes
+                        }
+                        val mInsns = mutableMethod.instructions
+                        val scratchReg = (insnList[lineBreakIdx] as OneRegisterInstruction).registerA
+                        mutableMethod.addInstructionsWithLabels(
+                            lineBreakIdx,
+                            """
+                                invoke-static { }, $COMPAT_CLASS->isAtLeastApi33()Z
+                                move-result v$scratchReg
+                                if-eqz v$scratchReg, :skip_line_break_config
+                            """.trimIndent(),
+                            ExternalLabel("skip_line_break_config", mInsns[setCfgIdx + 1]),
+                        )
+                        continue
+                    }
+                }
                 val methodMatches = mutableListOf<Pair<Int, ImmutableMethodReference>>()
+                val boringCtorIndices = mutableListOf<Int>()
                 val fieldMatches = mutableListOf<Pair<Int, ImmutableFieldReference>>()
                 val fontWeightIndices = mutableListOf<Int>()
                 impl.instructions.forEachIndexed { idx, insn ->
@@ -620,6 +1005,15 @@ private val apiCompatBytecodePatch = bytecodePatch {
                     val ref = insn.reference
                     when (ref) {
                         is MethodReference -> {
+                            if (insn.opcode == Opcode.INVOKE_DIRECT_RANGE &&
+                                ref.definingClass == "Landroid/text/BoringLayout;" &&
+                                ref.name == "<init>" &&
+                                ref.parameterTypes.size == 11 &&
+                                ref.parameterTypes[10].toString() == "Z"
+                            ) {
+                                boringCtorIndices.add(idx)
+                                return@forEachIndexed
+                            }
                             val shim = SHIM_TABLE[ref.toKey()] ?: return@forEachIndexed
                             val op = insn.opcode
                             if (op == Opcode.INVOKE_VIRTUAL ||
@@ -645,7 +1039,7 @@ private val apiCompatBytecodePatch = bytecodePatch {
                         }
                     }
                 }
-                if (methodMatches.isEmpty() && fieldMatches.isEmpty() && fontWeightIndices.isEmpty()) continue
+                if (methodMatches.isEmpty() && boringCtorIndices.isEmpty() && fieldMatches.isEmpty() && fontWeightIndices.isEmpty()) continue
 
                 val mutableClass = mutableClassDefBy(classDef)
                 val mutableMethod = mutableClass.methods.first { m ->
@@ -654,6 +1048,37 @@ private val apiCompatBytecodePatch = bytecodePatch {
                         m.parameterTypes == method.parameterTypes
                 }
                 val mutableInsns = mutableMethod.instructions
+                val boring10ArgCtor = ImmutableMethodReference(
+                    "Landroid/text/BoringLayout;",
+                    "<init>",
+                    listOf(
+                        "Ljava/lang/CharSequence;",
+                        "Landroid/text/TextPaint;",
+                        "I",
+                        "Landroid/text/Layout\$Alignment;",
+                        "F",
+                        "F",
+                        "Landroid/text/BoringLayout\$Metrics;",
+                        "Z",
+                        "Landroid/text/TextUtils\$TruncateAt;",
+                        "I",
+                    ),
+                    "V",
+                )
+                for (idx in boringCtorIndices) {
+                    val original = mutableInsns[idx]
+                    if (original is RegisterRangeInstruction && original.registerCount == 12) {
+                        mutableMethod.replaceInstruction(
+                            idx,
+                            BuilderInstruction3rc(
+                                Opcode.INVOKE_DIRECT_RANGE,
+                                original.startRegister,
+                                11,
+                                boring10ArgCtor,
+                            ),
+                        )
+                    }
+                }
                 for ((idx, shim) in methodMatches) {
                     val original = mutableInsns[idx]
                     val replacement = when (original) {

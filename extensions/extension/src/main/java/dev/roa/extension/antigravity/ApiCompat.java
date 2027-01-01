@@ -3,6 +3,7 @@ package dev.roa.extension.antigravity;
 import android.app.ActivityOptions;
 import android.app.BroadcastOptions;
 import android.app.PendingIntent;
+import android.app.UiModeManager;
 import android.app.job.JobInfo;
 import android.app.job.JobParameters;
 import android.app.job.JobScheduler;
@@ -16,25 +17,35 @@ import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.graphics.Bitmap;
+import android.graphics.Path;
 import android.graphics.Rect;
 import android.graphics.Typeface;
 import android.graphics.text.LineBreakConfig;
+import android.media.AudioRecord;
 import android.media.AudioTrack;
+import android.net.NetworkCapabilities;
+import android.net.NetworkRequest;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Parcel;
+import android.os.StrictMode;
 import android.service.quicksettings.TileService;
 import android.text.BoringLayout;
 import android.text.StaticLayout;
 import android.text.TextDirectionHeuristic;
 import android.text.TextPaint;
+import android.util.SparseArray;
 import android.util.TypedValue;
+import android.view.DisplayCutout;
 import android.view.MotionEvent;
+import android.view.SoundEffectConstants;
 import android.view.SurfaceView;
 import android.view.VelocityTracker;
+import android.view.View;
 import android.view.ViewConfiguration;
 import android.view.WindowInsets;
+import android.view.WindowManager;
 import android.view.WindowMetrics;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityManager;
@@ -89,6 +100,10 @@ public final class ApiCompat {
 
     public static boolean isAtLeastApi31() {
         return Build.VERSION.SDK_INT >= 31;
+    }
+
+    public static boolean isAtLeastApi33() {
+        return Build.VERSION.SDK_INT >= 33;
     }
 
     public static boolean isAtLeastApi34() {
@@ -559,6 +574,151 @@ public final class ApiCompat {
         return 0;
     }
 
+    public static void setApplicationNightMode(UiModeManager um, int mode) {
+        if (Build.VERSION.SDK_INT >= 31 && um != null) {
+            Api31.setApplicationNightMode(um, mode);
+        }
+    }
+
+    public static boolean isUiContext(Context ctx) {
+        if (ctx == null) return false;
+        if (Build.VERSION.SDK_INT >= 31) {
+            return Api31.isUiContext(ctx);
+        }
+        return ctx instanceof android.app.Activity;
+    }
+
+    public static StrictMode.VmPolicy.Builder permitUnsafeIntentLaunch(StrictMode.VmPolicy.Builder b) {
+        if (Build.VERSION.SDK_INT >= 31 && b != null) {
+            return Api31.permitUnsafeIntentLaunch(b);
+        }
+        return b;
+    }
+
+    public static NetworkRequest.Builder setIncludeOtherUidNetworks(NetworkRequest.Builder b, boolean include) {
+        if (Build.VERSION.SDK_INT >= 31 && b != null) {
+            return Api31.setIncludeOtherUidNetworks(b, include);
+        }
+        return b;
+    }
+
+    public static int[] networkRequestGetCapabilities(NetworkRequest nr) {
+        if (Build.VERSION.SDK_INT >= 31 && nr != null) {
+            return Api31.getCapabilities(nr);
+        }
+        return new int[]{NetworkCapabilities.NET_CAPABILITY_INTERNET};
+    }
+
+    public static int[] networkRequestGetTransportTypes(NetworkRequest nr) {
+        if (Build.VERSION.SDK_INT >= 31 && nr != null) {
+            return Api31.getTransportTypes(nr);
+        }
+        return new int[0];
+    }
+
+    public static AudioRecord.Builder audioRecordSetContext(AudioRecord.Builder b, Context ctx) {
+        if (Build.VERSION.SDK_INT >= 31 && b != null) {
+            return Api31.audioRecordSetContext(b, ctx);
+        }
+        return b;
+    }
+
+    public static int audioTrackSetStartThresholdInFrames(AudioTrack track, int threshold) {
+        if (Build.VERSION.SDK_INT >= 31 && track != null) {
+            return Api31.audioTrackSetStartThresholdInFrames(track, threshold);
+        }
+        return 0;
+    }
+
+    public static void setBlurBehindRadius(WindowManager.LayoutParams lp, int radius) {
+        if (Build.VERSION.SDK_INT >= 31 && lp != null) {
+            Api31.setBlurBehindRadius(lp, radius);
+        }
+    }
+
+    public static void clearViewTranslationCallback(View view) {
+        if (Build.VERSION.SDK_INT >= 31 && view != null) {
+            Api31.clearViewTranslationCallback(view);
+        }
+    }
+
+    public static void enableComposeViewTranslation(View view) {
+        if (Build.VERSION.SDK_INT >= 31 && view != null) {
+            Api31.enableComposeViewTranslation(view);
+        }
+    }
+
+    public static int getConstantForFocusDirection(int direction, boolean addTouchExplorationDirection) {
+        if (Build.VERSION.SDK_INT >= 31) {
+            return Api31.getConstantForFocusDirection(direction, addTouchExplorationDirection);
+        }
+        return SoundEffectConstants.getContantForFocusDirection(direction);
+    }
+
+    public static Path getCutoutPath(DisplayCutout cutout) {
+        if (Build.VERSION.SDK_INT >= 31 && cutout != null) {
+            return Api31.getCutoutPath(cutout);
+        }
+        return null;
+    }
+
+    public static boolean sparseArrayContentEquals(SparseArray a, SparseArray b) {
+        if (Build.VERSION.SDK_INT >= 31 && a != null) {
+            return Api31.contentEquals(a, b);
+        }
+        if (a == b) return true;
+        if (a == null || b == null || a.size() != b.size()) return false;
+        for (int i = 0; i < a.size(); i++) {
+            int key = a.keyAt(i);
+            if (b.indexOfKey(key) < 0) return false;
+            Object va = a.valueAt(i);
+            Object vb = b.get(key);
+            if (va == null ? vb != null : !va.equals(vb)) return false;
+        }
+        return true;
+    }
+
+    public static int sparseArrayContentHashCode(SparseArray a) {
+        if (Build.VERSION.SDK_INT >= 31 && a != null) {
+            return Api31.contentHashCode(a);
+        }
+        if (a == null) return 0;
+        int hash = 0;
+        for (int i = 0; i < a.size(); i++) {
+            Object v = a.valueAt(i);
+            hash = 31 * hash + a.keyAt(i) + (v != null ? v.hashCode() : 0);
+        }
+        return hash;
+    }
+
+    public static String getUniqueId(AccessibilityNodeInfo info) {
+        if (Build.VERSION.SDK_INT >= 33 && info != null) {
+            return Api33.getUniqueId(info);
+        }
+        return null;
+    }
+
+    public static boolean isTextSelectable(AccessibilityNodeInfo info) {
+        if (Build.VERSION.SDK_INT >= 33 && info != null) {
+            return Api33.isTextSelectable(info);
+        }
+        return false;
+    }
+
+    public static boolean boringLayoutIsFallbackLineSpacingEnabled(BoringLayout layout) {
+        if (Build.VERSION.SDK_INT >= 33 && layout != null) {
+            return Api33.isFallbackLineSpacingEnabled(layout);
+        }
+        return false;
+    }
+
+    public static boolean staticLayoutIsFallbackLineSpacingEnabled(StaticLayout layout) {
+        if (Build.VERSION.SDK_INT >= 33 && layout != null) {
+            return Api33.isFallbackLineSpacingEnabled(layout);
+        }
+        return false;
+    }
+
     // -------------------------------------------------------------------------
     // Isolated inner classes for ART verification safety
     // -------------------------------------------------------------------------
@@ -796,6 +956,22 @@ public final class ApiCompat {
                 CharSequence t, TextPaint p, TextDirectionHeuristic d, boolean fallback, BoringLayout.Metrics m) {
             return BoringLayout.isBoring(t, p, d, fallback, m);
         }
+
+        static String getUniqueId(AccessibilityNodeInfo info) {
+            return info.getUniqueId();
+        }
+
+        static boolean isTextSelectable(AccessibilityNodeInfo info) {
+            return info.isTextSelectable();
+        }
+
+        static boolean isFallbackLineSpacingEnabled(BoringLayout layout) {
+            return layout.isFallbackLineSpacingEnabled();
+        }
+
+        static boolean isFallbackLineSpacingEnabled(StaticLayout layout) {
+            return layout.isFallbackLineSpacingEnabled();
+        }
     }
 
     private static final class Api32 {
@@ -821,6 +997,73 @@ public final class ApiCompat {
 
         static int getStopReason(JobParameters jp) {
             return jp.getStopReason();
+        }
+
+        static void setApplicationNightMode(UiModeManager um, int mode) {
+            um.setApplicationNightMode(mode);
+        }
+
+        static boolean isUiContext(Context ctx) {
+            return ctx.isUiContext();
+        }
+
+        static StrictMode.VmPolicy.Builder permitUnsafeIntentLaunch(StrictMode.VmPolicy.Builder b) {
+            return b.permitUnsafeIntentLaunch();
+        }
+
+        static NetworkRequest.Builder setIncludeOtherUidNetworks(NetworkRequest.Builder b, boolean include) {
+            return b.setIncludeOtherUidNetworks(include);
+        }
+
+        static int[] getCapabilities(NetworkRequest nr) {
+            return nr.getCapabilities();
+        }
+
+        static int[] getTransportTypes(NetworkRequest nr) {
+            return nr.getTransportTypes();
+        }
+
+        static AudioRecord.Builder audioRecordSetContext(AudioRecord.Builder b, Context ctx) {
+            return b.setContext(ctx);
+        }
+
+        static int audioTrackSetStartThresholdInFrames(AudioTrack track, int threshold) {
+            return track.setStartThresholdInFrames(threshold);
+        }
+
+        static void setBlurBehindRadius(WindowManager.LayoutParams lp, int radius) {
+            lp.setBlurBehindRadius(radius);
+        }
+
+        static void clearViewTranslationCallback(View view) {
+            view.clearViewTranslationCallback();
+        }
+
+        static void enableComposeViewTranslation(View view) {
+            try {
+                Class<?> evjClass = Class.forName("evj");
+                Object callback = evjClass.getField("a").get(null);
+                if (callback instanceof android.view.translation.ViewTranslationCallback) {
+                    view.setViewTranslationCallback((android.view.translation.ViewTranslationCallback) callback);
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+
+        static int getConstantForFocusDirection(int direction, boolean addTouchExplorationDirection) {
+            return SoundEffectConstants.getConstantForFocusDirection(direction, addTouchExplorationDirection);
+        }
+
+        static Path getCutoutPath(DisplayCutout cutout) {
+            return cutout.getCutoutPath();
+        }
+
+        static boolean contentEquals(SparseArray a, SparseArray b) {
+            return a.contentEquals(b);
+        }
+
+        static int contentHashCode(SparseArray a) {
+            return a.contentHashCode();
         }
     }
 }
