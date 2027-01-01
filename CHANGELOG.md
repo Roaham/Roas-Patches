@@ -1,3 +1,13 @@
+## [1.3.0](https://github.com/Roaham/Roas-Patches/compare/v1.2.0...v1.3.0) (2027-01-01)
+
+### ✨ New Features
+
+* upgrade GitHub Mobile UI to system24 framed aesthetic and fix WebView routing ([d1d5d36](https://github.com/Roaham/Roas-Patches/commit/d1d5d360ecc35f2100ccaaa4806316e63942a00d))
+
+### 🐛 Bug Fixes
+
+* add Android 11 (API 30) runtime shims for AttributionSource, OnBackInvokedDispatcher, and Compose text/translation ([dc7e536](https://github.com/Roaham/Roas-Patches/commit/dc7e5366860b308afbb153f61ea5b5c3ba0f6535))
+
 ## [1.2.0](https://github.com/Roaham/Roas-Patches/compare/v1.1.0...v1.2.0) (2027-01-01)
 
 ### ✨ New Features
