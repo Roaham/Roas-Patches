@@ -1,3 +1,13 @@
+## [1.1.0](https://github.com/Roaham/Roas-Patches/compare/v1.0.0...v1.1.0) (2027-01-01)
+
+### ✨ New Features
+
+* add Android 11 compatibility patch for Google Antigravity ([1a056f4](https://github.com/Roaham/Roas-Patches/commit/1a056f44991b732613d67717d25ffba0c00b58e7))
+
+### 🐛 Bug Fixes
+
+* inject GitHub hooks at method entry to prevent R8 VerifyError ([983019d](https://github.com/Roaham/Roas-Patches/commit/983019d08d1124c87d6582f5feb1ac585d778c3d))
+
 ## 1.0.0 (2027-01-01)
 
 ### ✨ New Features

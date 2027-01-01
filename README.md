@@ -9,11 +9,12 @@ Pulsa para añadir esta fuente: https://morphe.software/add-source?github=Roaham
 ## Parches incluidos
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.0.0](https://github.com/Roaham/Roas-Patches/releases/tag/v1.0.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**6 patches** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.1.0](https://github.com/Roaham/Roas-Patches/releases/tag/v1.1.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**7 patches** across **2 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
 | 1 | [**GitHub**](PATCHES.md#github-comgithubandroid) | 6 | `1.289.1` | [`com.github.android`](https://play.google.com/store/apps/details?id=com.github.android) |
+| 2 | [**Google Antigravity**](PATCHES.md#google-antigravity-comgoogleandroidappsantigravity) | 1 | `2026.12.18.1048586977` | [`com.google.android.apps.antigravity`](https://play.google.com/store/apps/details?id=com.google.android.apps.antigravity) |
 <!-- PATCHES_END -->
 
 ### Google Antigravity (`com.google.android.apps.antigravity`)
