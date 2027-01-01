@@ -3,6 +3,7 @@ package dev.roa.extension.github;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.graphics.Color;
+import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.Gravity;
@@ -16,7 +17,6 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import app.morphe.extension.shared.Logger;
-import app.morphe.extension.shared.ResourceUtils;
 
 /**
  * Mejora la WebViewActivity nativa de GitHub con barra de controles TUI (system24),
@@ -46,8 +46,9 @@ public final class WebBridgeExtension {
     public static void enhanceWebViewActivity(Activity activity) {
         try {
             if (activity == null) return;
+            RoaSettings.init(activity);
             MAIN_HANDLER.post(() -> enhanceWithRetry(activity, 0));
-        } catch (Exception ex) {
+        } catch (Throwable ex) {
             Logger.printException(() -> "enhanceWebViewActivity failure", ex);
         }
     }
@@ -67,8 +68,8 @@ public final class WebBridgeExtension {
                 return;
             }
 
-            int webViewId = ResourceUtils.getIdIdentifier("web_view");
-            int rootId = ResourceUtils.getIdIdentifier("root_view");
+            int webViewId = activity.getResources().getIdentifier("web_view", "id", activity.getPackageName());
+            int rootId = activity.getResources().getIdentifier("root_view", "id", activity.getPackageName());
             WebView webView = webViewId != 0 ? activity.findViewById(webViewId) : null;
             if (webView == null) {
                 if (attempt < MAX_RETRIES) {
@@ -100,19 +101,25 @@ public final class WebBridgeExtension {
                 ws.setUserAgentString(DESKTOP_UA);
             }
 
-            CookieManager cm = CookieManager.getInstance();
-            cm.setAcceptCookie(true);
-            cm.setAcceptThirdPartyCookies(webView, true);
+            try {
+                CookieManager cm = CookieManager.getInstance();
+                cm.setAcceptCookie(true);
+                cm.setAcceptThirdPartyCookies(webView, true);
+            } catch (Throwable ignored) {
+            }
 
             webView.setDownloadListener((url, ua, cd, mime, len) ->
                     GitHubNavigator.openInExternalBrowser(activity, url));
 
-            WebViewClient existingClient = webView.getWebViewClient();
+            WebViewClient existingClient = Build.VERSION.SDK_INT >= 26 ? webView.getWebViewClient() : null;
             webView.setWebViewClient(new WebViewClient() {
                 @Override
                 public boolean shouldOverrideUrlLoading(WebView view, android.webkit.WebResourceRequest request) {
                     if (existingClient != null) {
-                        return existingClient.shouldOverrideUrlLoading(view, request);
+                        try {
+                            return existingClient.shouldOverrideUrlLoading(view, request);
+                        } catch (Throwable ignored) {
+                        }
                     }
                     return false;
                 }
@@ -120,7 +127,10 @@ public final class WebBridgeExtension {
                 @Override
                 public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
                     if (existingClient != null) {
-                        existingClient.onPageStarted(view, url, favicon);
+                        try {
+                            existingClient.onPageStarted(view, url, favicon);
+                        } catch (Throwable ignored) {
+                        }
                     } else {
                         super.onPageStarted(view, url, favicon);
                     }
@@ -129,14 +139,20 @@ public final class WebBridgeExtension {
                 @Override
                 public void onPageFinished(WebView view, String url) {
                     if (existingClient != null) {
-                        existingClient.onPageFinished(view, url);
+                        try {
+                            existingClient.onPageFinished(view, url);
+                        } catch (Throwable ignored) {
+                        }
                     } else {
                         super.onPageFinished(view, url);
                     }
                     if (RoaSettings.WEB_MOCHA_CSS.get()
                             && url != null
                             && url.contains("github.com")) {
-                        view.evaluateJavascript(MOCHA_CSS_JS, null);
+                        try {
+                            view.evaluateJavascript(MOCHA_CSS_JS, null);
+                        } catch (Throwable ignored) {
+                        }
                     }
                 }
             });
@@ -199,7 +215,7 @@ public final class WebBridgeExtension {
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT
             ));
-        } catch (Exception ex) {
+        } catch (Throwable ex) {
             Logger.printException(() -> "enhanceWebViewActivity failure", ex);
         }
     }

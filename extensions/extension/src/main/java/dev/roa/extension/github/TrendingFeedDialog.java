@@ -15,6 +15,8 @@ import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
+import app.morphe.extension.shared.Logger;
+
 /**
  * Feed diario de repositorios en tendencia con filtros de fuente/periodo/lenguaje
  * y estética Catppuccin Mocha / system24.
@@ -23,7 +25,10 @@ public final class TrendingFeedDialog {
     private static final ExecutorService EXECUTOR = Executors.newSingleThreadExecutor();
 
     public static void show(Activity activity) {
-        LinearLayout body = new LinearLayout(activity);
+        try {
+            if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+            RoaSettings.init(activity);
+            LinearLayout body = new LinearLayout(activity);
         body.setOrientation(LinearLayout.VERTICAL);
         int pad = MochaUi.dp(activity, 10);
         body.setPadding(pad, pad, pad, pad);
@@ -79,6 +84,7 @@ public final class TrendingFeedDialog {
 
         final Runnable[] reloadRef = new Runnable[1];
         final boolean[] forceNext = {false};
+        final Dialog[] dialogHolder = new Dialog[1];
 
         reloadRef[0] = () -> {
             String source = RoaSettings.TRENDING_SOURCE.get();
@@ -98,7 +104,13 @@ public final class TrendingFeedDialog {
                 TrendingFetcher.FetchResult result = TrendingFetcher.fetch(source, period, lang, force);
                 activity.runOnUiThread(() -> {
                     if (activity.isFinishing() || activity.isDestroyed()) return;
-                    renderResults(activity, listContainer, statusView, result, source);
+                    Dialog d = dialogHolder[0];
+                    if (d != null && !d.isShowing()) return;
+                    try {
+                        renderResults(activity, listContainer, statusView, result, source);
+                    } catch (Throwable ex) {
+                        Logger.printException(() -> "TrendingFeedDialog renderResults failure", ex);
+                    }
                 });
             });
         };
@@ -146,9 +158,16 @@ public final class TrendingFeedDialog {
         scroll.addView(listContainer);
         body.addView(scroll);
 
-        Dialog dialog = MochaUi.createMochaDialog(activity, "roa :: trending feed", body);
-        dialog.show();
-        reloadRef[0].run();
+            Dialog dialog = MochaUi.createMochaDialog(activity, "roa :: trending feed", body, true);
+            dialogHolder[0] = dialog;
+            dialog.show();
+            reloadRef[0].run();
+        } catch (Throwable ex) {
+            Logger.printException(() -> "TrendingFeedDialog.show failure", ex);
+            if (activity != null) {
+                GitHubNavigator.toast(activity, "[err] trending no disponible");
+            }
+        }
     }
 
     private static void renderResults(

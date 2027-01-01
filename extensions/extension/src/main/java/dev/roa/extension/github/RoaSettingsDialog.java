@@ -10,8 +10,7 @@ import android.widget.ScrollView;
 import android.widget.Switch;
 import android.widget.TextView;
 
-import app.morphe.extension.shared.settings.BooleanSetting;
-import app.morphe.extension.shared.settings.StringSetting;
+import app.morphe.extension.shared.Logger;
 
 /**
  * Menú de ajustes de Roa's Patches (Catppuccin Mocha + system24).
@@ -21,7 +20,10 @@ public final class RoaSettingsDialog {
     private static final String[] DOCK_POSITIONS = {"bottom_right", "top_right", "bottom_left"};
 
     public static void show(Activity activity, Runnable onChanged) {
-        ScrollView scroll = new ScrollView(activity);
+        try {
+            if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+            RoaSettings.init(activity);
+            ScrollView scroll = new ScrollView(activity);
         LinearLayout body = new LinearLayout(activity);
         body.setOrientation(LinearLayout.VERTICAL);
         int pad = MochaUi.dp(activity, 10);
@@ -104,11 +106,17 @@ public final class RoaSettingsDialog {
             }
         }
 
-        Dialog dialog = MochaUi.createMochaDialog(activity, "roa's patches :: ajustes", scroll);
-        dialog.show();
+            Dialog dialog = MochaUi.createMochaDialog(activity, "roa's patches :: ajustes", scroll, false);
+            dialog.show();
+        } catch (Throwable ex) {
+            Logger.printException(() -> "RoaSettingsDialog.show failure", ex);
+            if (activity != null) {
+                GitHubNavigator.toast(activity, "[err] ajustes no disponibles");
+            }
+        }
     }
 
-    private static View toggleRow(Activity activity, String label, BooleanSetting setting, Runnable onChanged) {
+    private static View toggleRow(Activity activity, String label, RoaSettings.BoolPref setting, Runnable onChanged) {
         LinearLayout row = new LinearLayout(activity);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
@@ -131,14 +139,19 @@ public final class RoaSettingsDialog {
         toggle.setChecked(setting.get());
         toggle.setOnCheckedChangeListener((buttonView, isChecked) -> {
             setting.save(isChecked);
-            if (onChanged != null) onChanged.run();
+            if (onChanged != null) {
+                try {
+                    onChanged.run();
+                } catch (Throwable ignored) {
+                }
+            }
         });
         row.addView(toggle);
         row.setOnClickListener(v -> toggle.toggle());
         return row;
     }
 
-    private static View cycleRow(Activity activity, String label, StringSetting setting, String[] values, Runnable onChanged) {
+    private static View cycleRow(Activity activity, String label, RoaSettings.StringPref setting, String[] values, Runnable onChanged) {
         LinearLayout row = new LinearLayout(activity);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
@@ -163,7 +176,12 @@ public final class RoaSettingsDialog {
             String next = RoaSettings.nextValue(setting.get(), values);
             setting.save(next);
             valBtn.setText(next);
-            if (onChanged != null) onChanged.run();
+            if (onChanged != null) {
+                try {
+                    onChanged.run();
+                } catch (Throwable ignored) {
+                }
+            }
         };
         valBtn.setOnClickListener(cycle);
         row.setOnClickListener(cycle);

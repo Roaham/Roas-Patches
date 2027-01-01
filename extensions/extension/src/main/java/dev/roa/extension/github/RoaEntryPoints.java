@@ -11,7 +11,6 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import app.morphe.extension.shared.Logger;
-import app.morphe.extension.shared.ResourceUtils;
 
 /**
  * Puntos de entrada llamados por los hooks de bytecode en MainActivity y SettingsActivity.
@@ -29,8 +28,9 @@ public final class RoaEntryPoints {
     public static void onMainActivityReady(Activity activity) {
         try {
             if (activity == null) return;
+            RoaSettings.init(activity);
             MAIN_HANDLER.post(() -> attachOrRefreshDockWithRetry(activity, 0));
-        } catch (Exception ex) {
+        } catch (Throwable ex) {
             Logger.printException(() -> "onMainActivityReady failure", ex);
         }
     }
@@ -38,8 +38,9 @@ public final class RoaEntryPoints {
     public static void onSettingsActivityCreated(Activity activity) {
         try {
             if (activity == null) return;
+            RoaSettings.init(activity);
             MAIN_HANDLER.post(() -> attachSettingsBarWithRetry(activity, 0));
-        } catch (Exception ex) {
+        } catch (Throwable ex) {
             Logger.printException(() -> "onSettingsActivityCreated failure", ex);
         }
     }
@@ -83,7 +84,7 @@ public final class RoaEntryPoints {
                 return;
             }
             FrameLayout content = (FrameLayout) root;
-            int settingsId = ResourceUtils.getIdIdentifier("settings_container");
+            int settingsId = activity.getResources().getIdentifier("settings_container", "id", activity.getPackageName());
             View settingsContainer = settingsId != 0 ? activity.findViewById(settingsId) : null;
             if (settingsContainer == null && content.getChildCount() == 0 && attempt < MAX_RETRIES) {
                 MAIN_HANDLER.postDelayed(() -> attachSettingsBarWithRetry(activity, attempt + 1), RETRY_DELAY_MS);
@@ -182,7 +183,7 @@ public final class RoaEntryPoints {
             }
 
             content.addView(dock, lp);
-        } catch (Exception ex) {
+        } catch (Throwable ex) {
             Logger.printException(() -> "attachOrRefreshDock failure", ex);
         }
     }
@@ -229,8 +230,8 @@ public final class RoaEntryPoints {
             lp.bottomMargin = MochaUi.dp(activity, 28);
 
             // Da margen inferior al contenedor de ajustes para no tapar la última fila.
-            int settingsId = ResourceUtils.getIdIdentifier("settings_container");
-            View settingsContainer = activity.findViewById(settingsId);
+            int settingsId = activity.getResources().getIdentifier("settings_container", "id", activity.getPackageName());
+            View settingsContainer = settingsId != 0 ? activity.findViewById(settingsId) : null;
             if (settingsContainer != null) {
                 settingsContainer.setPadding(
                         settingsContainer.getPaddingLeft(),
@@ -244,7 +245,7 @@ public final class RoaEntryPoints {
             }
 
             content.addView(bar, lp);
-        } catch (Exception ex) {
+        } catch (Throwable ex) {
             Logger.printException(() -> "attachSettingsBar failure", ex);
         }
     }

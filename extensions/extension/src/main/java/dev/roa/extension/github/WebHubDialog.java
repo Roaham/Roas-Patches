@@ -7,14 +7,18 @@ import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
-import android.widget.TextView;
+
+import app.morphe.extension.shared.Logger;
 
 /**
  * Hub de funciones exclusivas de navegador / herramientas de terceros para GitHub Mobile.
  */
 public final class WebHubDialog {
     public static void show(Activity activity) {
-        ScrollView scroll = new ScrollView(activity);
+        try {
+            if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+            RoaSettings.init(activity);
+            ScrollView scroll = new ScrollView(activity);
         LinearLayout body = new LinearLayout(activity);
         body.setOrientation(LinearLayout.VERTICAL);
         int pad = MochaUi.dp(activity, 10);
@@ -112,8 +116,14 @@ public final class WebHubDialog {
         );
         body.addView(webGrid);
 
-        Dialog dialog = MochaUi.createMochaDialog(activity, "roa :: web hub", scroll);
-        dialog.show();
+            Dialog dialog = MochaUi.createMochaDialog(activity, "roa :: web hub", scroll, false);
+            dialog.show();
+        } catch (Throwable ex) {
+            Logger.printException(() -> "WebHubDialog.show failure", ex);
+            if (activity != null) {
+                GitHubNavigator.toast(activity, "[err] web hub no disponible");
+            }
+        }
     }
 
     private static void addRow(Activity activity, LinearLayout parent, View left, View right) {

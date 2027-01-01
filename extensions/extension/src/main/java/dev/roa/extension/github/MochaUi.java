@@ -15,6 +15,7 @@ import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowManager;
 import android.widget.EditText;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -127,6 +128,10 @@ public final class MochaUi {
     }
 
     public static Dialog createMochaDialog(Activity activity, String title, View body) {
+        return createMochaDialog(activity, title, body, false);
+    }
+
+    public static Dialog createMochaDialog(Activity activity, String title, View body, boolean fixedHeight) {
         Dialog dialog = new Dialog(activity);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
 
@@ -147,7 +152,12 @@ public final class MochaUi {
         titleView.setLayoutParams(titleLp);
         header.addView(titleView);
 
-        TextView closeBtn = button(activity, " x ", BASE, SUBTEXT0, SURFACE0, v -> dialog.dismiss());
+        TextView closeBtn = button(activity, " x ", BASE, SUBTEXT0, SURFACE0, v -> {
+            try {
+                dialog.dismiss();
+            } catch (Throwable ignored) {
+            }
+        });
         closeBtn.setPadding(dp(activity, 6), dp(activity, 3), dp(activity, 6), dp(activity, 3));
         header.addView(closeBtn);
 
@@ -155,29 +165,31 @@ public final class MochaUi {
         divider.setBackgroundColor(SURFACE0);
         divider.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(activity, 1)));
 
+        body.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                fixedHeight ? 0 : ViewGroup.LayoutParams.WRAP_CONTENT,
+                fixedHeight ? 1f : 0f
+        ));
+
         root.addView(header);
         root.addView(divider);
         root.addView(body);
 
-        dialog.setContentView(root);
+        int screenW = activity.getResources().getDisplayMetrics().widthPixels;
+        int screenH = activity.getResources().getDisplayMetrics().heightPixels;
+        int dialogW = Math.round(screenW * 0.94f);
+        int dialogH = fixedHeight ? Math.round(screenH * 0.84f) : ViewGroup.LayoutParams.WRAP_CONTENT;
+
+        // ContentFrameLayout requires FrameLayout.LayoutParams (never raw ViewGroup.LayoutParams).
+        dialog.setContentView(root, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dialogH));
         Window window = dialog.getWindow();
         if (window != null) {
             window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
-            int screenW = activity.getResources().getDisplayMetrics().widthPixels;
-            int screenH = activity.getResources().getDisplayMetrics().heightPixels;
-            window.setLayout(
-                    Math.round(screenW * 0.94f),
-                    WindowManager.LayoutParams.WRAP_CONTENT
-            );
+            window.setLayout(dialogW, dialogH);
             WindowManager.LayoutParams attrs = window.getAttributes();
             attrs.dimAmount = 0.72f;
             window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
             window.setAttributes(attrs);
-            // Evita que un diálogo alto se salga de la pantalla.
-            root.setLayoutParams(new ViewGroup.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    Math.round(screenH * 0.85f)
-            ));
         }
         return dialog;
     }
